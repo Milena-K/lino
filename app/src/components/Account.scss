@@ -1,0 +1,25 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+.account {
+    background-color: $background;
+    color: $black;
+    border: 1px solid lightgrey;
+    border-radius: 5px;
+    width: 80%;
+    height: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    align-self: center;
+}
+
+.account-icon {
+    flex-grow: 1;
+    color: $secondary;
+}
+
+.account-name {
+    flex-grow: 2;
+    // text-align: center;
+}

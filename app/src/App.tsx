@@ -5,11 +5,11 @@ import StartChat from './components/StartChat.tsx';
 import RegisterForm from './components/RegisterForm'
 import LoginForm from './components/LoginForm'
 import KnowledgeBase from './components/KnowledgeBase';
-import SideMenu from './components/SideMenu';
+import SideMenuNew from './components/SideMenuNew';
 import { ChatContextProvider, ButtonContext, MessagesContext, TitleContext, UserMessageContext } from './Contexts.tsx';
 import { useContext, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
-import './components/Content.scss';
+/* import './components/Content.scss'; */
 
 function App() {
   const { messages, setMessages } = useContext(MessagesContext);
@@ -34,13 +34,13 @@ function App() {
   return (
     <BrowserRouter>
     <div className="app">
-      <Header/>
+      {/* <Header/> */}
       <ChatContextProvider messages={messages} setMessages={setMessages}
                            title={title} setTitle={setTitle}
                            userMessage={userMessage} setUserMessage={setUserMessage}>
-      <div className="content" onClick={handleKBClose}>
+                  {/* <div className="content" onClick={handleKBClose}> */}
         <ButtonContext value={{ showKB, setShowKB }}>
-          <SideMenu />
+
           <div className='middle'>
               <Routes>
                 <Route path="/" element={<StartChat setFirstMessage={handleFirstMessage}/>}/>
@@ -51,7 +51,7 @@ function App() {
           </div>
           <KnowledgeBase />
         </ButtonContext>
-      </div>
+                  {/* </div> */}
       </ChatContextProvider>
     </div>
     </BrowserRouter>

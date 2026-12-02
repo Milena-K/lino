@@ -18,7 +18,7 @@
   grid-area: "side-menu";
   transition: width 1s;
   overflow: hidden;
-  background-color: $yellow;
+  background-color: $sidebar;
   transition: 0.2s;
   padding: 1em;
   padding-right: 0;
@@ -45,7 +45,7 @@
   justify-content: flex-end;
   padding-left: 0.3em;
   padding-right: 0.3em;
-  background-color: $yellow;
+  background-color: $sidebar;
 }
 
 .back-btn {
@@ -74,7 +74,7 @@
   border-radius: 5px;
   cursor: pointer;
   margin-bottom: 0.5em;
-  background-color: $yellow;
+  background-color: $sidebar;
   &:hover {
     background-color: rgba($dark-yellow, 0.2);
 

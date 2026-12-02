@@ -1,0 +1,151 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+
+// .menu {
+//   transition: width 1s;
+//   overflow: hidden;
+//   background-color: $sidebar;
+//   transition: 0.2s;
+//   padding: 1em;
+//   @include break(xl) {
+//     width: 20vw;
+//     max-width: 400px;
+//     &.hide {
+//       transition: 0.2s;
+//       width: -20vw;
+//       padding: 0;
+//     }
+//   }
+//   @include break(xs) {
+//     width: 80vw;
+//   }
+
+//   &.hide {
+//     transition: 0.2s;
+//     width: 0px;
+//     padding: 0;
+//   }
+
+// }
+
+.btns {
+  padding-bottom: 3em;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-left: 0.3em;
+  padding-right: 0.3em;
+  background-color: $sidebar;
+}
+
+.back-btn {
+  padding:0;
+  background: none;
+  color: $black;
+  fill: $black;
+  border: none;
+  cursor: pointer;
+}
+
+.back-btn-img {
+  margin:0;
+  rotate: 180deg;
+  color: $black;
+  fill: $black;
+  &.closed {
+    rotate: 0deg;
+  }
+}
+
+.btn {
+  padding: 2px;
+  color: inherit;
+  // border: 1px $dark-yellow solid;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-bottom: 0.5em;
+  background-color: $sidebar;
+  &:hover {
+    background-color: rgba($dark-yellow, 0.2);
+
+  }
+}
+
+.btn-img {
+  margin:0;
+  fill: $dark-yellow;
+}
+
+.logo-name {
+  margin: 0px;
+  text-align: center;
+  font-size: x-large;
+  flex-grow: 1;
+  padding: 0 10px;
+  @include break(sm) {
+    top: 7px;
+  }
+}
+
+.sidemenu-top {
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  display: flex;
+  flex-direction: row;
+  background-color: $sidebar;
+  width: 280px;
+  border-right: 1px solid lightgrey;
+  border-bottom: 1px solid lightgrey;
+}
+
+.sidemenu-bot {
+  display: flex;
+  flex-direction: column;
+  // justify-content: space-between;
+  padding: 20px;
+  padding-bottom: 30px;
+  position: fixed;   /* take it out of the layout flow */
+  top: 52px;
+  bottom: 0;
+  left: 0;
+  width: 260px;
+  // height: 100%;
+  background-color: $sidebar;
+  transform: translateX(-100%);   /* slid fully out of view */
+  transition: transform 0.3s ease;
+
+  &.open {
+    transform: translateX(0);
+    width: 260px;
+  }
+}
+
+.new-btn {
+  background-color: $accent;
+  border: none;
+  border-radius: 5px;
+  width: 100%;
+  padding: 10px;
+  color: $white;
+  cursor: pointer;
+  // flex-grow: 1;
+}
+
+.chats {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 2;
+}
+
+.chat-link {
+  color: $black;
+  text-decoration: none;
+  padding: 0.5em;
+  border-radius: 5px;
+  &:hover{
+    background-color: #E7E3D7;
+  }
+}

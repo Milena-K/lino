@@ -3,6 +3,8 @@ import { type Message } from '../types';
 /* import { MessagesContext, UserMessageContext } from '../Contexts.tsx'; */
 import './StartChat.scss';
 import { useNavigate } from 'react-router';
+import { FaArrowUp } from 'react-icons/fa6';
+import SideMenuNew from './SideMenuNew';
 
 type StartChatProps = {
   setFirstMessage: (message: string) => void,
@@ -39,6 +41,11 @@ function StartChat(props: StartChatProps) {
     }
 
     if(event.key === 'Enter' && !event.shiftKey && userMessage) {
+      sendMessage()
+    }
+  }
+
+  const sendMessage = () => {
       // TODO ignore adding /n after pressing Enter
         /* const user_message: Message = {
         *   "role": "user",
@@ -48,7 +55,6 @@ function StartChat(props: StartChatProps) {
       props.setFirstMessage(userMessage)
       let chat_uuid = crypto.randomUUID()
       navigate("/chat/chat_uuid=" + chat_uuid)
-    }
   }
 
   const resizeTextarea = () => {
@@ -59,15 +65,22 @@ function StartChat(props: StartChatProps) {
 
 
   return (
+    <div className='side-chat'>
+    <SideMenuNew />
     <div className='start-chat'>
-      <h2 className='start-title'>What is on your mind?</h2>
+      <h2 className='start-title'>What's on your mind?</h2>
       <div className='textarea-container'>
         <textarea contentEditable="true" className='auto-resize-textarea'
                     value={userMessage} onChange={(e) => setUserMessage(e.target.value)}
                     rows={1} placeholder='Ask anything' onKeyDown={handleSubmit}/>
+        <button onClick={sendMessage} className='send-btn'>
+          <FaArrowUp />
+        </button>
       </div>
     </div>
+  </div>
   )
+
 }
 
 export default StartChat

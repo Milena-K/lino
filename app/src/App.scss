@@ -1,8 +1,14 @@
 @use 'variables' as *;
 
 .app {
-    background-color: $light-background;
+    background-color: $background;
     min-height: 100vh;
     display: flex;
-    flex-direction: column;
+    // flex-direction: column;
+}
+.middle {
+    width: 100%;
+}
+body {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
 }

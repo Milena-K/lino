@@ -1,8 +1,8 @@
 import * as opaque from "@serenity-kit/opaque";
 import { deleteIDB, createUser } from "./indexedDB-lib.js"
 import { base64UrlToBytes, deriveAesKeyFromExportKey } from "./crypto-lib.js"
-// var URL_BASE_STR = "http://localhost:8000/auth"
-var URL_BASE_STR = "https://spidery-spooky-wraith-x9pj6r4q9q9fx9-8000.app.github.dev/auth"
+var URL_BASE_STR = "http://localhost:8000/auth"
+// var URL_BASE_STR = "https://spidery-spooky-wraith-x9pj6r4q9q9fx9-8000.app.github.dev/auth"
 
 async function register(username, password) {
   const { clientRegistrationState, registrationRequest } =

@@ -1,16 +1,11 @@
 @use '../variables' as *;
 @use '../mixins' as *;
 
-@font-face {
-    font-family: "cinzel";
-    src: url("cinzel/Cinzel-Regular.otf") format("opentype");
-}
-
 .header {
     position: relative;
     display: flex;
     border-bottom: 8px $black solid;
-    font-family: "cinzel";
+    font-family: inherit;
     // height: 57px;
     height: fit-content;
     text-align: center;

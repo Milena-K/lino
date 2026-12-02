@@ -138,7 +138,7 @@ async def llm(req: EncryptedRequest):
     print(messages)
 
     async def generate():
-        response = await AsyncClient().chat(
+        response = await AsyncClient(host=BASE_URL).chat(
             model="llama3.2:1B", stream=True, messages=messages
         )
         async for chunk in response:

@@ -1,10 +1,12 @@
+import SideMenuNew from './SideMenuNew';
 import { useEffect, useState } from 'react';
 import { type Message } from '../types';
 import './Chat.scss';
 import { useParams } 
 from 'react-router';
-import * as openpgp from 'openpgp';
 import { useChatWorker } from './useChatWorker'
+import { PiFlowerBold } from "react-icons/pi";
+import { FaArrowUp } from "react-icons/fa6";
 
 type ChatProps = {
     firstMessage: string,
@@ -86,21 +88,25 @@ function Chat(props: ChatProps) {
   //     setUserMessage("")
   // }
 
-  const handleSubmit = (event: KeyboardEvent) => {
-    if(event.key === 'Enter' && event.shiftKey) {
-      event.preventDefault();
-      document.execCommand("insertLineBreak");
-    }
-    if(event.key === 'Enter' && !event.shiftKey && userMessage) {
-      console.log(userMessage)
+  const sendUserMessage = () => {
       const user_message: Message = {
         "role": "user",
         "content": userMessage,
       }
       setMessages([...messages, user_message])
       sendChat([...messages, user_message], chat_uuid)
-      event.preventDefault();
       setUserMessage("")
+  }
+
+  const handleSubmitKeyboard = (event: KeyboardEvent) => {
+    if(event.key === 'Enter' && event.shiftKey) {
+      event.preventDefault();
+      document.execCommand("insertLineBreak");
+    }
+    if(event.key === 'Enter' && !event.shiftKey && userMessage) {
+      console.log(userMessage)
+      sendUserMessage();
+      event.preventDefault();
     }
   }
 
@@ -111,28 +117,53 @@ function Chat(props: ChatProps) {
   }
 
   return (
-      <>
-        <div className='chat'>
+    <div className='side-chat'>
+    <SideMenuNew />
+      <div className='chat'>
+        <div className='title'>
+              {/* <p>{title}</p> */}
+          <p>Fake title</p>
+        </div>
+        <div className='messages'>
           <div className='messages-area'>
             {
               messages ?
-              messages.map((message: Message, index) => (
-              <div key={index} className={message.role + "-message"}>
-                  {message.content}
-              </div>
-              )) : null
+              messages.map((message: Message, index) => {
+                if(message.role == "assistant") {
+                  return <div key={index} className="assistant-message">
+                    <PiFlowerBold className='assistant-icon'/>
+                      <p className='message'>{message.content}</p>
+                  </div>
+                } else if(message.role == "user") {
+                  return <div key={index} className={"user-message"}>
+                      {message.content}
+                  </div>
+                }
+              }): null
             }
-            <div className='assistant-message'>
-              {reply}
-            </div> 
+            {
+              reply ?
+              (<div className='assistant-message'>
+                <PiFlowerBold className='assistant-icon' />
+                <p className="message">
+                {reply}
+                </p>
+              </div>
+              ) : null
+            }
+
           </div>
           <div className='textarea-container'>
-          <textarea contentEditable="true" className='auto-resize-textarea'
-                      value={userMessage} onChange={(e) => setUserMessage(e.target.value)}
-                      rows={1} placeholder='Ask anything' onKeyDown={handleSubmit}/>
+            <textarea contentEditable="true" className='auto-resize-textarea'
+                        value={userMessage} onChange={(e) => setUserMessage(e.target.value)}
+                        rows={1} placeholder='Ask anything' onKeyDown={handleSubmitKeyboard}/>
+              <button onClick={sendUserMessage} className='send-btn'>
+              <FaArrowUp />
+            </button>
           </div>
         </div>
-      </>
+      </div>
+    </div>
   )
 }
 

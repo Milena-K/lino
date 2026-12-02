@@ -3,7 +3,7 @@ import KnowledgeBase from './KnowledgeBase';
 import SideMenu from './SideMenu';
 import { ButtonContext } from '../Contexts.tsx';
 import StartChat from './StartChat.tsx';
-import './Content.scss';
+/* import './Content.scss'; */
 import Chat from './Chat.tsx';
 
 type ContentProps = {

@@ -1,17 +1,14 @@
 @use "../variables" as *;
 
-@font-face {
-    font-family: "cinzel";
-    src: url("cinzel/Cinzel-Regular.otf") format("opentype");
-}
 
 .register {
-    font-family: "cinzel";
+    height: 100vh;
+    font-family: inherit;
     display: flex;
     margin: auto;
     @media (min-width: $bp-desktop) {
         margin: 0;
-        margin-top: 20vh;
+        // margin-top: 20vh;
     }
 }
 
@@ -26,41 +23,54 @@
     padding: 0.5em;
     display: block;
     margin-bottom: 1em;
-    border: 1px solid $black;
-    color: $black;
+    border: 1px solid lightgrey;
+    color: grey;
     border-radius: 5px;
     &:focus {
-        outline: 1px solid $dark-yellow;
-        border: 1px solid $dark-yellow;
+        outline: 1px solid $accent;
+        border: 1px solid $accent;
     }
 }
 
 .submit-btn {
+    width: 100%;
+    background-color: $accent;
+    color: white;
     padding: 0.5em 1em;
-    font-family: "cinzel";
+    font-family: inherit;
     align-self: end;
-    background-color: transparent;
-    border: 1px solid $dark-yellow;
-    color: $black;
     border-radius: 5px;
+    border: none;
+    margin-bottom: 1em;
     &:hover {
-        outline: 1px solid $dark-yellow;
-        background-color: $dark-background;
+        outline: 1px solid $accent;
+        // background-color: $dark-background;
         cursor: pointer;
     }
 }
 
 .form-title {
+    color: $black;
     text-align: center;
+    margin-bottom: 2em;
+    &>p {
+        margin: 0;
+    }
+    &>h3 {
+        margin: 0;
+        font-weight: light;
+        font-size: x-large;
+    }
 }
 
 .login {
-    font-family: "cinzel";
+    height: 100vh;
+    font-family: inherit;
     display: flex;
     margin: auto;
     @media (min-width: $bp-desktop) {
         margin: 0;
-        margin-top: 20vh;
+        // margin-top: 20vh;
     }
 }
 
@@ -68,4 +78,10 @@
     margin: auto;
     display: flex;
     flex-direction: column;
+}
+
+.form-label {
+    color: gray;
+    font-size: 12px;
+    margin: 0;
 }

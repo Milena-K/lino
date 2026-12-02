@@ -27,9 +27,7 @@ async function processQueue() {
                 let chat_uuid = task.chat_uuid
                 if (action == "createChat") {
                     // TODO add chat title
-                    let chat_key = await generateAesKey(true)
-                    let enc_messages = await encryptWithAesKey(chat_key, JSON.stringify(messages)) 
-                    let res = await createChat(enc_messages, chat_uuid) 
+                    let chat = await createChat(messages, chat_uuid)
                 } else if (action == "getAssistantMessage") {
                     const type = task.type; 
                     if (type === 'cancel') {
