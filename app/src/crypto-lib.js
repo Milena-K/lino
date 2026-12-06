@@ -1,5 +1,5 @@
 import * as openpgp from 'openpgp';
-import { checkChat, getAesKey } from './indexedDB-lib';
+import { getAesKey } from './indexedDB-lib';
 
 var LLM_PUBLIC_KEY = `-----BEGIN PGP PUBLIC KEY BLOCK-----
 
@@ -163,7 +163,7 @@ export async function decryptWithAesKey(key, blob) {
 }
 
 
-export async function encryptChatToLLM(messages, chat_uuid, chat_key=null) {
+export async function encryptChatToLLM(messages, chat_uuid=null, chat_key=null) {
     if (!chat_key)
         chat_key = await getAesKey(chat_uuid)
     // encrypts messages with AES chat key

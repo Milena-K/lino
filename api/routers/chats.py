@@ -40,7 +40,6 @@ print(priv_key.fingerprints)
 class PromptRequest(BaseModel):
     messages: List[Message]
 
-
 @router.post("/")
 # async def chat_stream(request: PromptRequest):
 async def chat_stream(request: PromptRequest):
@@ -101,16 +100,29 @@ def decrypt_message(ciphertext: str) -> str:
 
     return str(decrypted)
 
+class SaveChatRequest(BaseModel):
+    enc_messages: str #base64
+    username: str
+    chat_uuid: str | None
+
+class CreateChatRequest(BaseModel):
+    enc_messages: str #base64
+    username: str
 
 @router.post("/save")
-async def save(req):
-    # print(gpg.list_keys(secret=True)[1]["fingerprint"])
-    # decrypt
-    decrypted = decrypt_message(req.message)
+async def save(req: SaveChatRequest):
+    user_id = db.get_user_id(req.username)
+    chat_bytes = base64.b64decode(req.enc_messages)
+    await db.update_chat(user_id, req.chat_uuid, chat_bytes)
 
-    print(decrypted)
-    return {"ok": True}
-
+@router.post("/create")
+async def create(req: CreateChatRequest):
+    user_id = await db.get_user_id(req.username)
+    print("chat")
+    chat_bytes = base64.b64decode(req.enc_messages)
+    chat_uuid = await db.create_chat(user_id, "title 1", chat_bytes)
+    if chat_uuid:
+        return {"chat_uuid": chat_uuid}
 
 class EncryptedRequest(BaseModel):
     enc_messages: Base64Bytes

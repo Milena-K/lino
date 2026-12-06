@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto'; // must come before db.js uses indexedDB
-import { openDB, createChat, checkChat } from '../indexedDB-lib';
+import { openDB, createChat, findChatByUuid } from '../indexedDB-lib';
 
 const STORE = 'chats'
 
@@ -43,7 +43,7 @@ describe('IndexedDB transactions', () => {
     }
     const uuid = "id-123"
     const chatA = await createChat([message], uuid)
-    const chatB = await checkChat(uuid)
+    const chatB = await findChatByUuid(uuid)
       console.log(chatB.uuid)
     expect(chatB.uuid).toEqual(uuid)
   });

@@ -8,9 +8,10 @@ const FLUSH_INTERVAL_MS = 30
 
 export function useChatWorker() {
   const [reply, setReply] = useState("")
+  const [chatUuid, setChatUuid] = useState("")
   const [isStreaming, setIsStreaming] = useState(false); 
 
-  const workerRef = useRef(null)
+  const workerRef = useRef<Worker | null>(null)
   const bufferRef = useRef("")
   const timerRef = useRef(null)
 
@@ -37,7 +38,9 @@ export function useChatWorker() {
   useEffect(() => {
     const worker = new Worker(new URL("../chat-worker.js", import.meta.url), {type: "module"});
     workerRef.current = worker
+
     worker.onmessage = (e) => {
+      setChatUuid("")
       const { type, text, error } = e.data
       if (type === "chunk") {
         // console.log(text)
@@ -52,6 +55,9 @@ export function useChatWorker() {
       if (type === "error") {
         setReply(`error: ${error}`)
       }
+      if (type === "createChat") {
+        setChatUuid(e.data.chat_uuid)
+      }
     }
     worker.onerror = (event) => console.error("Worker error:", event ?? "(no message)")
     return () => { //cleanup
@@ -62,25 +68,24 @@ export function useChatWorker() {
   }, [flush])
   // }, [])
 
-  const createChat = (user_message, chat_uuid) => { 
-    // call when sending the first message
-    // setProcessing(true)
-    console.log("creating chat.")
+  // in IDB and DB
+  const createChat = (username, user_message) => {
     workerRef.current?.postMessage({
       action: "createChat",
       messages: [user_message],
-      chat_uuid: chat_uuid
+      username: username
     })
   }
 
-  const sendChat = (messages, chat_uuid) => {
+  const sendChat = (messages, chat_uuid, isFirstMessage=false) => {
     console.log("sending chat.")
     if (isStreaming || !messages) return
     workerRef.current?.postMessage({
       type: 'start',
       action: "getAssistantMessage",
       messages,
-      chat_uuid: chat_uuid
+      chat_uuid: chat_uuid,
+      isFirstMessage
     })
   }
 
@@ -95,10 +100,5 @@ export function useChatWorker() {
     })
   }
 
-  const cancel = useCallback(() => {
-    workerRef.current?.postMessage({ type: "cancel" })
-  }, [])
-
-
-  return { createChat, sendChat, saveChat, isStreaming, reply, setReply }
+  return { createChat, sendChat, saveChat, isStreaming, reply, setReply, chatUuid }
 }

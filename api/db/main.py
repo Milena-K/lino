@@ -95,11 +95,10 @@ async def create_chats_table():
     aconn = await psycopg.AsyncConnection.connect(conninfo)
     create_chats_table = """
     create table if not exists chats (
-        chat_id SERIAL PRIMARY KEY,
+        chat_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id INTEGER,
         title VARCHAR(200),
-        messages JSONB,
-        aes_key BYTEA NOT NULL,
+        messages bytea,
         CONSTRAINT fk_chat_user
             FOREIGN KEY (user_id)
             REFERENCES users(user_id)
@@ -179,6 +178,11 @@ async def get_user(user_name: str) -> User | None:
                 logging.info(f"The user {user_name} does not exist.")
                 return None
 
+async def get_user_id(username: str):
+    user = await get_user(username)
+    if user:
+        return user.user_id
+    return None
 
 async def delete_user(username: str):
     """Delete user record"""
@@ -193,27 +197,43 @@ async def delete_user(username: str):
 ### CHATS CRUD
 
 
-async def create_chat(user_id: int, title: str, chat: str, aes_key: bytes):
+async def create_chat(user_id: int, title: str, chat: bytes):
     """Create chat record"""
     try:
-        ChatJSON.model_validate_json(chat)
         aconn = await psycopg.AsyncConnection.connect(conninfo)
         insert_query = """
-        INSERT INTO chats (user_id, title, messages, aes_key)
-        VALUES (%s, %s, %s, %s)
-        RETURNING user_id, title, messages, aes_key;
+        INSERT INTO chats (user_id, title, messages)
+        VALUES (%s, %s, %s)
+        RETURNING chat_id, user_id, title, messages;
         """
+        print("creating chat")
         async with aconn:
             async with aconn.cursor() as curr:
                 chats = await curr.execute(
-                    insert_query, (user_id, title, chat, aes_key)
+                    insert_query, (user_id, title, chat)
                 )
                 result = await chats.fetchone()
                 if result:
-                    logging.info(f"Chat inserted with ID: {result}")
+                    logging.info(f"Chat inserted with ID: {result[0]}")
+                    return result[0]
     except ValidationError as e:
         logging.error(e.errors())
 
+async def get_chats(user_id: int) -> ChatJSON | None:
+    aconn = await psycopg.AsyncConnection.connect(conninfo)
+    chat_query = """
+    SELECT title, messages FROM chats
+    WHERE user_id = %s
+    """
+    async with aconn:
+        async with aconn.cursor() as curr:
+            chats = await curr.execute(chat_query, (user_id,))
+            result = await chats.fetchone()
+            if result:
+                return result[0]
+            else:
+                logging.error(f"There is no such chat for user ID {user_id}")
+                return None
 
 async def get_chat_by_id(user_id: int, chat_id: int) -> ChatJSON | None:
     aconn = await psycopg.AsyncConnection.connect(conninfo)
@@ -236,7 +256,6 @@ async def get_chat_by_id(user_id: int, chat_id: int) -> ChatJSON | None:
 
 async def update_chat(user_id: int, chat_id: int, messages_json: str):
     try:
-        ChatJSON.model_validate_json(messages_json)
         aconn = await psycopg.AsyncConnection.connect(conninfo)
         update_query = """
         UPDATE chats

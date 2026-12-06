@@ -16,7 +16,7 @@
     "@serenity-kit/opaque": "^1.1.0",
     "@serenity-kit/opaque-p256": "^1.1.0",
     "express": "^5.2.1",
-    "idb": "^8.0.3",
+    "idb": "^8.0.4",
     "js-crypto-hkdf": "^1.0.7",
     "node-forge": "^1.4.0",
     "react": "^19.2.0",

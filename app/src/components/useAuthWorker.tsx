@@ -1,17 +1,22 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 
 export function useAuthWorker() {
+  const [ status, setStatus ] = useState()
   const workerRef = useRef<Worker | null>(null)
 
 
   useEffect(() => {
     const worker = new Worker(new URL("../auth-worker.js", import.meta.url), {type: "module"});
     workerRef.current = worker
+
     worker.onmessage = (e) => {
-      console.log("Worker message:", e.data ?? "(no message)")
+      setStatus(e.data)
+      console.log(e.data)
     }
-    worker.onerror = (event) => console.error("Worker error:", event ?? "(no message)")
+    worker.onerror = (e) => {
+      console.error("Worker error:", e ?? "(no message)")
+    }
     return () => { //cleanup
       worker.terminate()
     }
@@ -36,5 +41,5 @@ export function useAuthWorker() {
     }
   }
 
-  return { register, login, logout }
+  return { register, login, logout, status }
 }

@@ -132,6 +132,9 @@
   color: $white;
   cursor: pointer;
   // flex-grow: 1;
+  &:hover {
+    background-color: $secondary;
+  }
 }
 
 .chats {

@@ -5,7 +5,6 @@ import StartChat from './components/StartChat.tsx';
 import RegisterForm from './components/RegisterForm'
 import LoginForm from './components/LoginForm'
 import KnowledgeBase from './components/KnowledgeBase';
-import SideMenuNew from './components/SideMenuNew';
 import { ChatContextProvider, ButtonContext, MessagesContext, TitleContext, UserMessageContext } from './Contexts.tsx';
 import { useContext, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
@@ -17,20 +16,16 @@ function App() {
   const { userMessage, setUserMessage } = useContext(UserMessageContext);
   const [showKB, setShowKB] = useState(false);
   const [firstMessage, setFirstMessage] = useState("");
+  const [isFirstMessage, setIsFirstMessage] = useState(false);
     /* const [newChat, setNewChat] = useState(false); */
 
   const handleFirstMessage = ( message: string ) => {
     setFirstMessage(message)
   }
-
-  const handleKBClose = (event: React.MouseEvent<HTMLElement>) => {
-    const name = event.target.getAttribute('name');
-
-    if (showKB && (name == null || name != 'knowledge-base')) {
-      setShowKB(false);
-      console.log("evaluated to true")
-    }
+  const handleIsFirstMessage = ( value: boolean ) => {
+    setIsFirstMessage(value)
   }
+
   return (
     <BrowserRouter>
     <div className="app">
@@ -43,8 +38,8 @@ function App() {
 
           <div className='middle'>
               <Routes>
-                <Route path="/" element={<StartChat setFirstMessage={handleFirstMessage}/>}/>
-                <Route path="/chat/:chat_uuid" element={<Chat firstMessage={firstMessage} />}/>
+                <Route path="/" element={<StartChat setFirstMessage={handleFirstMessage} setIsFirstMessage={handleIsFirstMessage}/>}/>
+                <Route path="/chat/:chat_uuid" element={<Chat firstMessage={firstMessage} isFirstMessage={isFirstMessage}/>}/>
                 <Route path="/register" element={<RegisterForm />}/>
                 <Route path="/login" element={<LoginForm />}/>
               </Routes>

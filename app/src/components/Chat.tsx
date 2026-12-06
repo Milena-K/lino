@@ -7,31 +7,22 @@ from 'react-router';
 import { useChatWorker } from './useChatWorker'
 import { PiFlowerBold } from "react-icons/pi";
 import { FaArrowUp } from "react-icons/fa6";
+import { getDB } from "../indexedDB-lib";
 
 type ChatProps = {
-    firstMessage: string,
+  firstMessage: string,
+  isFirstMessage: boolean
 }
 
 
 function Chat(props: ChatProps) {
-  const { createChat, sendChat, saveChat, isStreaming, reply, setReply } = useChatWorker()
+  const { sendChat, saveChat, isStreaming, reply, setReply } = useChatWorker()
   let { chat_uuid } = useParams();
   // const [reply, setReply] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [title, setTitle] = useState<string>("");
   const [userMessage, setUserMessage] = useState<string>("");
-  const [isFirstMessage, setIsFirstMessage] = useState<boolean>(true);
-  // const test_messages: Message[] = [
-  //   {
-  //     role: "user",
-  //     content: "test"
-  //   },
-  //   {
-  //     role: "assistant",
-  //     content: "hi test!"
-  //   },
-  // ]
-
+  const [isFirstMessage, setIsFirstMessage] = useState<boolean>(props.isFirstMessage);
 
   useEffect(() => {
     resizeTextarea();
@@ -52,17 +43,19 @@ function Chat(props: ChatProps) {
   }, [isStreaming])
 
   useEffect(() => {
-    if(isFirstMessage) {
+    if (isFirstMessage) {
       setIsFirstMessage(false)
       const user_message: Message = {
-        "role": "user",
-        "content": props.firstMessage,
+          "role": "user",
+          "content": props.firstMessage,
       }
       setMessages([user_message])
-      createChat(user_message, chat_uuid)
-      sendChat([user_message], chat_uuid)
+      sendChat([user_message], chat_uuid, true)
+    } else { // old chat is loaded
+
     }
-    // event listeners
+
+      // event listeners
     window.addEventListener('resize', resizeTextarea)
     window.addEventListener('load', resizeTextarea)
     // Remove the event listener when the component unmounts

@@ -70,8 +70,8 @@ async def register_finish(request: RegistrationFinishRequest):
     if user is None:
         record = opaquepy.register_finish(request.registration_record)
         await db.create_user(request.username, record)
-    # send a 200 even if user does exist to avoid leaking
-    # the information if the user exists or not
+    else:
+        raise HTTPException(409, "That username is already in use.")
 
 
 @router.post("/login")
@@ -99,7 +99,7 @@ async def login(request: LoginRequest) -> str:
 async def login_finish(request: LoginFinishRequest):
     user: User | None = await db.get_user(request.username)
     if user is None:
-        raise HTTPException(status_code=404, detail="User does not exist.")
+        raise HTTPException(status_code=404, detail="There is no account with that username.")
 
     user_state = await db.get_credential_secret(user.user_name)
     if user_state is None:

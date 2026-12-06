@@ -3,6 +3,7 @@ notes.org
 .idea
 *.log
 tmp/
+api/venv/
 
 *.py[cod]
 *.egg

@@ -5,9 +5,11 @@ import './StartChat.scss';
 import { useNavigate } from 'react-router';
 import { FaArrowUp } from 'react-icons/fa6';
 import SideMenuNew from './SideMenuNew';
+import { useChatWorker } from './useChatWorker';
 
 type StartChatProps = {
   setFirstMessage: (message: string) => void,
+  setIsFirstMessage: (value: boolean) => void,
 }
 
 function StartChat(props: StartChatProps) {
@@ -15,7 +17,8 @@ function StartChat(props: StartChatProps) {
     /* const { setMessages } = useContext(MessagesContext); */
     /* const { userMessage, setUserMessage } = useContext(UserMessageContext); */
   const [userMessage, setUserMessage] = useState("");
-  const worker = new Worker(new URL("../auth-worker.js", import.meta.url), {type: "module"});
+  const { createChat, chatUuid } = useChatWorker()
+  const username = "milena" // TODO change later
 
   useEffect(() => {
     resizeTextarea();
@@ -45,16 +48,21 @@ function StartChat(props: StartChatProps) {
     }
   }
 
+  useEffect(() => {
+    if (chatUuid != "") {
+      props.setIsFirstMessage(true)
+      navigate("/chat/chat_uuid=" + chatUuid)
+    }
+  }, [chatUuid])
+
   const sendMessage = () => {
       // TODO ignore adding /n after pressing Enter
-        /* const user_message: Message = {
-        *   "role": "user",
-        *   "content": userMessage,
-        * }
-        * setMessages([user_message]) */
+      const user_message: Message = {
+        "role": "user",
+        "content": userMessage,
+      }
       props.setFirstMessage(userMessage)
-      let chat_uuid = crypto.randomUUID()
-      navigate("/chat/chat_uuid=" + chat_uuid)
+      createChat(username, user_message)
   }
 
   const resizeTextarea = () => {
@@ -68,7 +76,7 @@ function StartChat(props: StartChatProps) {
     <div className='side-chat'>
     <SideMenuNew />
     <div className='start-chat'>
-      <h2 className='start-title'>What's on your mind?</h2>
+      <p className='start-title'>What's on your mind?</p>
       <div className='textarea-container'>
         <textarea contentEditable="true" className='auto-resize-textarea'
                     value={userMessage} onChange={(e) => setUserMessage(e.target.value)}

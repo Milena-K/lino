@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto'; // must come before db.js uses indexedDB
-import { openDB, createChat, checkChat } from '../indexedDB-lib';
+import { openDB, createChat } from '../indexedDB-lib';
 import * as clib from "../crypto-lib"
-import { readMessage } from "openpgp"
 
-const STORE = 'chats'
 
 function base64ToBytes(base64) {
   const binary = atob(base64);

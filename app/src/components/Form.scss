@@ -85,3 +85,18 @@
     font-size: 12px;
     margin: 0;
 }
+
+.form-logo {
+    color: $secondary;
+    width: 2em;
+    height: 2em;
+    margin-bottom: 2em;
+}
+
+.form-error {
+    color: $accent;
+}
+
+.form-ok {
+    color: $secondary;
+}

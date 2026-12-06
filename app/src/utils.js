@@ -1,14 +1,10 @@
-// export function toBase64(u8){
-//     let binary = ""
-//     const chunk = 0x8000
-//     for (let i = 0; i < u8.length; i += chunk ) {
-//         binary += String.fromCharCode.apply(null, u8.subarray(i, i + chunk))
-//     }
-//     return btoa(binary)
-// }
-//
+import { encryptWithAesKey } from "./crypto-lib";
+import { getUserAesKey } from "./indexedDB-lib";
 
-function _arrayBufferToBase64( bytes ) {
+
+const URL_BASE_STR = "http://localhost:8000/chat"
+
+export function toB64( bytes ) {
     var binary = '';
     var len = bytes.byteLength;
     for (var i = 0; i < len; i++) {
@@ -20,11 +16,10 @@ function _arrayBufferToBase64( bytes ) {
 export async function getAssistantResponse (data) {
   console.log(data)
   let body = JSON.stringify ({
-    enc_messages: _arrayBufferToBase64(data.enc_messages),
+    enc_messages: toB64(data.enc_messages),
     enc_aes: data.enc_aes
   })
-  const URL_BASE_STR = "http://localhost:8000/chat/llm"
-  const response = await fetch(URL_BASE_STR, {
+  const response = await fetch(URL_BASE_STR + "/llm", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -35,4 +30,20 @@ export async function getAssistantResponse (data) {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
   return response.body.getReader()
+}
+
+export async function createChatDB(username, messages) {
+  const priv_key = await getUserAesKey()
+  const enc_messages = await encryptWithAesKey(priv_key, JSON.stringify(messages))
+  const result = await fetch(URL_BASE_STR + "/create", {
+      method: "POST",
+      headers: {
+      "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+          enc_messages: toB64(enc_messages),
+          username: username,
+      })
+  })
+  return result
 }
