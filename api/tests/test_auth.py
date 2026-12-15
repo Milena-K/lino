@@ -48,7 +48,6 @@ async def test_register_user():
         session_key = second_response.json()
         print("=====session_key======")
         print(session_key)
-        # TODO check the db as well
 
 
 @pytest.mark.anyio
@@ -71,8 +70,6 @@ async def test_login_user():
         )
         assert first_response.status_code == 200
         login_response: str = first_response.json()
-        print("+++++++++++++++++++++")
-        # TODO check if why the login_client_finish method is buggin
         login_result = opaquepy.login_client_finish(
             client_login_state,
             password,

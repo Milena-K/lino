@@ -1,13 +1,13 @@
 import SideMenuNew from './SideMenuNew';
+import { getDB } from "../indexedDB-lib";
 import { useEffect, useState } from 'react';
 import { type Message } from '../types';
 import './Chat.scss';
-import { useParams } 
+import { useNavigate, useParams }
 from 'react-router';
 import { useChatWorker } from './useChatWorker'
 import { PiFlowerBold } from "react-icons/pi";
 import { FaArrowUp } from "react-icons/fa6";
-import { getDB } from "../indexedDB-lib";
 
 type ChatProps = {
   firstMessage: string,
@@ -18,11 +18,24 @@ type ChatProps = {
 function Chat(props: ChatProps) {
   const { sendChat, saveChat, isStreaming, reply, setReply } = useChatWorker()
   let { chat_uuid } = useParams();
-  // const [reply, setReply] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [title, setTitle] = useState<string>("");
   const [userMessage, setUserMessage] = useState<string>("");
   const [isFirstMessage, setIsFirstMessage] = useState<boolean>(props.isFirstMessage);
+  const navigate = useNavigate();
+
+
+  const getChatMessages = async () => {
+    const db = await getDB();
+    const chat = await db.get("chats", chat_uuid)
+    // TODO handle if uuid is missing.
+    if(chat) setMessages(chat.messages)
+    else navigate("/")
+  }
+
+  useEffect(() => {
+    if(!isFirstMessage) getChatMessages()
+  }, [chat_uuid])
 
   useEffect(() => {
     resizeTextarea();
@@ -51,10 +64,9 @@ function Chat(props: ChatProps) {
       }
       setMessages([user_message])
       sendChat([user_message], chat_uuid, true)
-    } else { // old chat is loaded
-
+    } else { // existing chat is opened
+      getChatMessages()
     }
-
       // event listeners
     window.addEventListener('resize', resizeTextarea)
     window.addEventListener('load', resizeTextarea)
@@ -115,7 +127,7 @@ function Chat(props: ChatProps) {
       <div className='chat'>
         <div className='title'>
               {/* <p>{title}</p> */}
-          <p>Fake title</p>
+          <p>Understanding Deadlocks in Multithreaded Programs</p>
         </div>
         <div className='messages'>
           <div className='messages-area'>

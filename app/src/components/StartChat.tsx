@@ -51,7 +51,7 @@ function StartChat(props: StartChatProps) {
   useEffect(() => {
     if (chatUuid != "") {
       props.setIsFirstMessage(true)
-      navigate("/chat/chat_uuid=" + chatUuid)
+      navigate("/chat/" + chatUuid)
     }
   }, [chatUuid])
 
