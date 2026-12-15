@@ -13,7 +13,8 @@ import os
 import base64
 import json
 
-BASE_URL = "http://localhost:11434"
+# BASE_URL = "http://localhost:11434"
+BASE_URL = "https://jubilant-space-potato-9q5pv6x4755f996r-11434.app.github.dev/"
 
 router = APIRouter(
     prefix="/chat",
@@ -153,6 +154,7 @@ async def llm(req: EncryptedRequest):
         response = await AsyncClient(host=BASE_URL).chat(
             model="llama3.2:1B", stream=True, messages=messages
         )
+
         async for chunk in response:
             if chunk:
                 nonce = os.urandom(12)

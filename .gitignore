@@ -11,6 +11,8 @@ build
 htmlcov
 /env
 .env
+.venv
+/venv
 
 # Dependencies
 node_modules/

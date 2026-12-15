@@ -7,7 +7,7 @@ from .routers.chats import router as chats_router
 app = FastAPI()
 origins = [
     "http://localhost:5173",
-    "https://spidery-spooky-wraith-x9pj6r4q9q9fx9-5173.app.github.dev",
+    "https://jubilant-space-potato-9q5pv6x4755f996r-5173.app.github.dev/",
 ]
 
 app.add_middleware(

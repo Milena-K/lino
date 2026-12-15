@@ -1,0 +1,19 @@
+[project]
+name = "lino"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Milena Kukolj", email = "36699189+Milena-K@users.noreply.github.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "ollama>=0.6.5",
+]
+
+[project.scripts]
+lino = "lino:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
