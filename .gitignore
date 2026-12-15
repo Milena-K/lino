@@ -4,6 +4,7 @@ notes.org
 *.log
 tmp/
 api/venv/
+api/__pycache__
 
 *.py[cod]
 *.egg
