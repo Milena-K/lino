@@ -1,14 +1,17 @@
 import { openDB, deleteDB } from "idb"
-import { generateAesKey } from "./crypto-lib"
-
 
 let dbPromise;
+
 export function getDB() {
   if (!dbPromise) {
     dbPromise = openDB("SecureDB", 1, {
       upgrade(db) {
         db.createObjectStore("chats", { keyPath: "chat_uuid" });
         db.createObjectStore("user", { keyPath: "username" });
+      },
+      blocking(_currentVersion, _blockedVersion, event) {
+        event.target.close();
+        dbPromise = null;
       },
       terminated() { dbPromise = null; },
     }).catch((err) => {

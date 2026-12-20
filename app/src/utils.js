@@ -11,7 +11,7 @@ export function toB64( bytes ) {
     return btoa( binary );
 }
 export async function getAssistantResponse(data) {
-  const response = await apiFetch("/chat/llm", {
+  const response = await apiFetch("/llm", {
     method: "POST",
     json: { enc_messages: toB64(data.enc_messages), enc_aes: data.enc_aes },
   })
@@ -33,7 +33,7 @@ export async function generateTitle(aes_key, messages) {
     content: command + messages[0].content,
   }
   const blob = await encryptWithAesKey(aes_key, JSON.stringify(title_message))
-  const response = await apiFetch("/chat/llm/title", { method: "POST", json: { enc_title_message: toB64(blob), enc_aes } })
+  const response = await apiFetch("/llm/title", { method: "POST", json: { enc_title_message: toB64(blob), enc_aes } })
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const { enc_title } = await response.json()      // a base64 string
   const title_blob = base64UrlToBytes(enc_title)

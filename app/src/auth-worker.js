@@ -74,8 +74,13 @@ async function login_finish(username, password, clientLoginState, loginResponse)
 }
 
 async function logout() {
-  await apiFetch("/auth/logout", { method: "POST" })
-  await deleteIDB()
+  try {
+    await apiFetch("/auth/logout", { method: "POST" })
+  } catch (err) {
+    console.warn("Server logout failed, clearing local data anyway:", err)
+  } finally {
+    await deleteIDB()
+  }
 }
 
 async function storeAes(username, exportKey) {  

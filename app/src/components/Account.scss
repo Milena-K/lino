@@ -23,3 +23,16 @@
     flex-grow: 2;
     // text-align: center;
 }
+
+.sign-out {
+    margin-right: 20px;
+    text-align: center;
+    padding: 5px;
+    &:hover {
+        cursor: pointer;
+    }
+    &:active {
+        border: 1px solid lightgrey;
+        border-radius: 25%;
+    }
+}
