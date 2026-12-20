@@ -16,20 +16,21 @@ type ChatProps = {
 
 
 function Chat(props: ChatProps) {
-  const { sendChat, saveChat, isStreaming, reply, setReply } = useChatWorker()
+  const { sendChat, saveChat, isStreaming, reply, setReply, title } = useChatWorker()
   let { chat_uuid } = useParams();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [title, setTitle] = useState<string>("");
+  const [chatTitle, setChatTitle] = useState<string>("");
   const [userMessage, setUserMessage] = useState<string>("");
   const [isFirstMessage, setIsFirstMessage] = useState<boolean>(props.isFirstMessage);
   const navigate = useNavigate();
 
-
   const getChatMessages = async () => {
     const db = await getDB();
     const chat = await db.get("chats", chat_uuid)
-    // TODO handle if uuid is missing.
-    if(chat) setMessages(chat.messages)
+    if(chat) {
+      setMessages(chat.messages)
+      setChatTitle(chat.title)
+    }
     else navigate("/")
   }
 
@@ -50,7 +51,11 @@ function Chat(props: ChatProps) {
       }]
       setMessages(new_messages)
       setReply("")
-      saveChat(new_messages, chat_uuid)
+      if(chatTitle) {
+        saveChat(new_messages, chat_uuid, chatTitle)
+      } else {
+        saveChat(new_messages, chat_uuid, title)
+      }
     }
     
   }, [isStreaming])
@@ -126,8 +131,7 @@ function Chat(props: ChatProps) {
     <SideMenuNew />
       <div className='chat'>
         <div className='title'>
-              {/* <p>{title}</p> */}
-          <p>Understanding Deadlocks in Multithreaded Programs</p>
+          <p>{title ? title : chatTitle}</p>
         </div>
         <div className='messages'>
           <div className='messages-area'>

@@ -1,0 +1,18 @@
+.chat-item {
+    display: flex;
+}
+
+.delete-chat {
+    justify-content: center;
+    align-items: center;
+    display: flex;
+    cursor: pointer;
+    &:hover {
+        background: lightpink;
+    }
+}
+
+.trash-icon {
+    margin: auto;
+
+}

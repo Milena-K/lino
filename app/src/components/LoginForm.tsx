@@ -13,6 +13,7 @@ function LoginForm() {
     const handleLogin = (e) => {
         e.preventDefault()
         login(username, password)
+        // TODO get chats from DB
     }
 
     const handleLogOut = (e) => {

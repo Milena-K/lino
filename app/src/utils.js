@@ -1,4 +1,4 @@
-import { encryptWithAesKey } from "./crypto-lib";
+import { base64UrlToBytes, decryptWithAesKey, encryptWithAesKey, encryptWithLLMKey } from "./crypto-lib";
 import { getUserAesKey } from "./indexedDB-lib";
 
 
@@ -46,4 +46,31 @@ export async function createChatDB(username, messages) {
       })
   })
   return result
+}
+
+export async function generateTitle(aes_key, messages) {
+  const enc_aes = await encryptWithLLMKey(aes_key)
+  const command = "Generate and return just one title for this topic: "
+  const title_message = {
+        role: "user",
+    content: command + messages[0].content,
+  }
+  const blob = await encryptWithAesKey(aes_key, JSON.stringify(title_message))
+  let body = JSON.stringify ({
+    enc_title_message: toB64(blob),
+    enc_aes
+  })
+  const response = await fetch(URL_BASE_STR + "/llm/title", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: body
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const { enc_title } = await response.json()      // a base64 string
+  const title_blob = base64UrlToBytes(enc_title)
+  const plaintext = await decryptWithAesKey(aes_key, title_blob)
+  if (plaintext) return plaintext
+  return "No title"
 }

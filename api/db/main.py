@@ -97,7 +97,7 @@ async def create_chats_table():
     create table if not exists chats (
         chat_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id INTEGER,
-        title VARCHAR(200),
+        title bytea,
         messages bytea,
         CONSTRAINT fk_chat_user
             FOREIGN KEY (user_id)
@@ -197,20 +197,20 @@ async def delete_user(username: str):
 ### CHATS CRUD
 
 
-async def create_chat(user_id: int, title: str, chat: bytes):
+async def create_chat(user_id: int, chat: bytes):
     """Create chat record"""
     try:
         aconn = await psycopg.AsyncConnection.connect(conninfo)
         insert_query = """
-        INSERT INTO chats (user_id, title, messages)
-        VALUES (%s, %s, %s)
-        RETURNING chat_id, user_id, title, messages;
+        INSERT INTO chats (user_id, messages)
+        VALUES (%s, %s)
+        RETURNING chat_id, user_id, messages;
         """
         print("creating chat")
         async with aconn:
             async with aconn.cursor() as curr:
                 chats = await curr.execute(
-                    insert_query, (user_id, title, chat)
+                    insert_query, (user_id, chat)
                 )
                 result = await chats.fetchone()
                 if result:
@@ -254,19 +254,20 @@ async def get_chat_by_id(user_id: int, chat_id: int) -> ChatJSON | None:
                 return None
 
 
-async def update_chat(user_id: int, chat_id: int, messages_json: str):
+async def update_chat(user_id: int, chat_id: int, messages: str, title: str):
     try:
         aconn = await psycopg.AsyncConnection.connect(conninfo)
         update_query = """
         UPDATE chats
-        SET messages = %s
+        SET messages = %s,
+            title = %s
         WHERE chat_id = %s and user_id = %s
         RETURNING messages
         """
         async with aconn:
             async with aconn.cursor() as curr:
                 chats = await curr.execute(
-                    update_query, (messages_json, chat_id, user_id)
+                    update_query, (messages, title, chat_id, user_id)
                 )
                 result = await chats.fetchone()
                 if not result:

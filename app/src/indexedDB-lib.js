@@ -77,3 +77,10 @@ export async function deleteIDB() {
         blocked() { console.warn("Delete blocked by another tab"); },
     });
 }
+
+export async function deleteChatIDB(uuid) {
+    const db = await getDB()
+    const tx = db.transaction("chats", "readwrite");
+    await tx.store.delete(uuid);
+    await tx.done;
+}

@@ -12,18 +12,23 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 
 function App() {
   const { messages, setMessages } = useContext(MessagesContext);
-  const { title, setTitle } = useContext(TitleContext);
+    /* const { title, setTitle } = useContext(TitleContext); */
   const { userMessage, setUserMessage } = useContext(UserMessageContext);
   const [showKB, setShowKB] = useState(false);
   const [firstMessage, setFirstMessage] = useState("");
   const [isFirstMessage, setIsFirstMessage] = useState(false);
-    /* const [newChat, setNewChat] = useState(false); */
+  const [title, setTitle] = useState("");
 
   const handleFirstMessage = ( message: string ) => {
     setFirstMessage(message)
   }
+
   const handleIsFirstMessage = ( value: boolean ) => {
     setIsFirstMessage(value)
+  }
+
+  const handleChatTitle = ( chatTitle: string ) => {
+    setTitle(chatTitle)
   }
 
   return (
@@ -38,7 +43,9 @@ function App() {
 
           <div className='middle'>
               <Routes>
-                <Route path="/" element={<StartChat setFirstMessage={handleFirstMessage} setIsFirstMessage={handleIsFirstMessage}/>}/>
+                <Route path="/" element={<StartChat setFirstMessage={handleFirstMessage}
+                                                    setTitle={handleChatTitle}
+                                                    setIsFirstMessage={handleIsFirstMessage}/>}/>
                 <Route path="/chat/:chat_uuid" element={<Chat firstMessage={firstMessage} isFirstMessage={isFirstMessage}/>}/>
                 <Route path="/register" element={<RegisterForm />}/>
                 <Route path="/login" element={<LoginForm />}/>

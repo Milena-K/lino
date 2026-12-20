@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type Message } from '../types';
 /* import { MessagesContext, UserMessageContext } from '../Contexts.tsx'; */
 import './StartChat.scss';
@@ -10,6 +10,7 @@ import { useChatWorker } from './useChatWorker';
 type StartChatProps = {
   setFirstMessage: (message: string) => void,
   setIsFirstMessage: (value: boolean) => void,
+  setTitle: (title: string) => void,
 }
 
 function StartChat(props: StartChatProps) {
@@ -45,6 +46,7 @@ function StartChat(props: StartChatProps) {
 
     if(event.key === 'Enter' && !event.shiftKey && userMessage) {
       sendMessage()
+      event.preventDefault();
     }
   }
 

@@ -9,6 +9,7 @@ const FLUSH_INTERVAL_MS = 30
 export function useChatWorker() {
   const [reply, setReply] = useState("")
   const [chatUuid, setChatUuid] = useState("")
+  const [title, setTitle] = useState("")
   const [isStreaming, setIsStreaming] = useState(false); 
 
   const workerRef = useRef<Worker | null>(null)
@@ -28,11 +29,6 @@ export function useChatWorker() {
     // reset buffer, and append last buffer message
     bufferRef.current = ""
     setReply((prev) => prev + buffer_text)
-    // setReply((prev) => {
-    //   const last = prev[prev.length - 1]
-    //   if (!last || last.role !== "assistant") return prev
-    //   return [...prev.slice(0, -1), { ...last, content: last.content + buffer_text }]
-    // })
   }, [])
 
   useEffect(() => {
@@ -58,6 +54,13 @@ export function useChatWorker() {
       if (type === "createChat") {
         setChatUuid(e.data.chat_uuid)
       }
+      if (type === "chatTitle") {
+        if (e.data.title) {
+          const result = e.data.title.replaceAll('"', '')
+          setTitle(result)
+        }
+        else console.log("title is not defined")
+      }
     }
     worker.onerror = (event) => console.error("Worker error:", event ?? "(no message)")
     return () => { //cleanup
@@ -68,12 +71,19 @@ export function useChatWorker() {
   }, [flush])
   // }, [])
 
-  // in IDB and DB
   const createChat = (username, user_message) => {
     workerRef.current?.postMessage({
       action: "createChat",
       messages: [user_message],
       username: username
+    })
+  }
+
+  const deleteChat = (chat_uuid: string) => {
+    console.log(chat_uuid)
+    workerRef.current?.postMessage({
+      action: "deleteChat",
+      chat_uuid,
     })
   }
 
@@ -89,16 +99,17 @@ export function useChatWorker() {
     })
   }
 
-  // to DB and IDB
-  const saveChat = (messages, chat_uuid) => { 
+  const saveChat = (messages, chat_uuid, title) => {
     if (isStreaming || !messages) return
     console.log("saving chat.")
+    console.log(title)
     workerRef.current?.postMessage({
       action: "saveChat",
       messages,
-      chat_uuid: chat_uuid
+      chat_uuid,
+      title
     })
   }
 
-  return { createChat, sendChat, saveChat, isStreaming, reply, setReply, chatUuid }
+  return { createChat, sendChat, saveChat, isStreaming, reply, setReply, chatUuid, title, deleteChat }
 }
