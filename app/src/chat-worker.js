@@ -1,6 +1,7 @@
 import { createChatIDB, deleteChatIDB, getAesKey, getUserAesKey, saveChatIDB } from "./indexedDB-lib"
 import { encryptWithAesKey, encryptChatToLLM, decryptWithAesKey, generateAesKey } from "./crypto-lib"
 import { createChatDB, getAssistantResponse, toB64, generateTitle } from "./utils"
+import { apiFetch } from "./api.js"
 
 self.addEventListener('error', (e) => console.log('inside worker:', e.message, e.filename, e.lineno));
 self.addEventListener('unhandledrejection', (e) => console.log('rejection:', e.reason));
@@ -24,13 +25,10 @@ async function processQueue() {
                 let action = task.action
                 let messages = task.messages
                 let chat_uuid = task.chat_uuid
-                let username = "milena" // TODO change later
-                // let username = getUsername()
                 let isFirstMessage = task.isFirstMessage
-                const URL_BASE_STR = "http://localhost:8000/chat"
                 if (action == "createChat") {
                     console.log("creating chat.")
-                    const result = await createChatDB(username, messages)
+                    const result = await createChatDB(messages)
                     const data = await result.json();
                     self.postMessage({type: "createChat", chat_uuid: data.chat_uuid })
                 } else if (action == "getAssistantMessage") {
@@ -67,39 +65,19 @@ async function processQueue() {
                     const priv_key = await getUserAesKey()
                     const enc_messages = await encryptWithAesKey(priv_key, JSON.stringify(messages))
                     const enc_title = await encryptWithAesKey(priv_key, JSON.stringify(title))
-                    await fetch(URL_BASE_STR + "/save", {
-                        method: "POST",
-                        headers: {
-                        "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                            enc_messages: toB64(enc_messages),
-                            enc_title: toB64(enc_title),
-                            username,
-                            chat_uuid,
+                    await apiFetch("/chat/save", {
+                            method: "POST",
+                            json: { enc_messages: toB64(enc_messages), enc_title: toB64(enc_title), chat_uuid },
                         })
-                    })
                 } else if (action == "deleteChat") {
-                    await fetch(URL_BASE_STR + "/delete", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                            username,
-                            chat_uuid
-                        })
-                    })
+                    await apiFetch("/chat/delete", { method: "POST", json: { chat_uuid } })
                     await deleteChatIDB(chat_uuid)
                     console.log("deletechat")
-                // } else if (action == "getChat") {
-                //     // This should be called after opening /chat/chat_uuid (from button in sidemenu or from directly typing in URL)
-                //     // TODO call API to request chat_uuid
-                //     // TODO save chat to IndexedDB
-                // }
                 }
             } catch (err) {
-                if (err.name === "AbortError") {
+                if (err.name === "UnauthorizedError") {
+                    self.postMessage({ type: "unauthorized" })
+                } else if (err.name === "AbortError") {
                     self.postMessage({ type: "aborted", error: String(err) })
                 } else {
                     self.postMessage({ type: "error", error: String(err) })

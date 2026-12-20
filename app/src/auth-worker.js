@@ -1,21 +1,16 @@
 import * as opaque from "@serenity-kit/opaque";
 import { deleteIDB, createUser } from "./indexedDB-lib.js"
 import { base64UrlToBytes, deriveAesKeyFromExportKey } from "./crypto-lib.js"
-var URL_BASE_STR = "http://localhost:8000/auth"
+import { apiFetch } from "./api.js"
 
 async function register(username, password) {
   const { clientRegistrationState, registrationRequest } =
     opaque.client.startRegistration({ password });
-  const response = await fetch(URL_BASE_STR + "/register", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
+  const obj = {
       username,
       regReq: registrationRequest,
-    })
-  })
+    }
+  const response = await apiFetch("/auth/register", { method: "POST", json: obj })
   const registrationResponse = await response.json()
   const result = { clientRegistrationState, registrationResponse };
   return result
@@ -30,16 +25,12 @@ async function register_finish(username,
     registrationResponse,
     password
   })
-  const result = await fetch(URL_BASE_STR + "/register_finish", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+
+  const obj = {
       username,
       registration_record: registrationRecord,
-    })
-  })
+  }
+  const result = await apiFetch("/auth/register_finish", { method: "POST", json: obj })
   if (result.status == 200) {
     postMessage({type: "ok", message: "Registration successful."})
   }
@@ -54,16 +45,11 @@ async function login(username, password) {
   const { clientLoginState, startLoginRequest } = opaque.client.startLogin({
     password
   })
-  var response = await fetch(URL_BASE_STR + "/login", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
+  const obj = {
       username,
       login_request: startLoginRequest
-    })
-  })
+  }
+  const response = await apiFetch("/auth/login", { method: "POST", json: obj })
   var loginResponse  = await response.json()
   var result = { clientLoginState, loginResponse }
 
@@ -71,33 +57,25 @@ async function login(username, password) {
 }
 
 async function login_finish(username, password, clientLoginState, loginResponse) {
-  const loginResult = opaque.client.finishLogin({
-    clientLoginState,
-    loginResponse,
-    password
-  })
-
-  const { exportKey, finishLoginRequest, sessionKey } = loginResult
-  let loginRequest = await fetch(URL_BASE_STR + "/login_finish", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      username,
-      request_finish: finishLoginRequest
+  const { exportKey, finishLoginRequest } = opaque.client.finishLogin({ clientLoginState, loginResponse, password })
+  let res;
+  try {
+    res = await apiFetch("/auth/login_finish", {
+      method: "POST",
+      json: { username, request_finish: finishLoginRequest },
     })
-  })
-
-  if (loginRequest.status != 200) {
-    postMessage({type: "error", message: "Please double check the login credentials."})
-    console.log("not logged in")
+  } catch {
+    // 401 = wrong password
+    return false
   }
+  const { username: confirmed } = await res.json()
+  await storeAes(confirmed, exportKey)
+  return true
+}
 
-  await storeAes(username, exportKey)
-  if (loginRequest.ok) {
-    await storeAes(username, exportKey)
-  }
+async function logout() {
+  await apiFetch("/auth/logout", { method: "POST" })
+  await deleteIDB()
 }
 
 async function storeAes(username, exportKey) {  
@@ -105,39 +83,27 @@ async function storeAes(username, exportKey) {
     const rawBytes = base64UrlToBytes(exportKey)
     const aesKey = await deriveAesKeyFromExportKey(rawBytes)
     // store AES key in IndexedDB
-    void createUser(username, aesKey)
-}
-
-async function logout(username) {
-  await deleteIDB()
-  // TODO add safety check so that it checks if the user has permissions for this action.
-  await fetch(URL_BASE_STR + "/logout", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      username
-    })
-  })
+    await createUser(username, aesKey)
 }
 
 onmessage = async (e) => {
     const { action, id, pw } = e.data
     if (action === "register") {
-        const { clientRegistrationState, registrationResponse } = await register(id, pw)
-        await register_finish(id, pw, clientRegistrationState, registrationResponse)
+      const { clientRegistrationState, registrationResponse } = await register(id, pw)
+      await register_finish(id, pw, clientRegistrationState, registrationResponse)
     } else if (action === "login") {
-        try {
-            const { clientLoginState, loginResponse } = await login(id, pw)
-            await login_finish(id, pw, clientLoginState, loginResponse)
-            self.postMessage({type: "ok", message: "Login successful."})
-        } catch (error) {
-          console.log(error)
-          self.postMessage({type: "error", message: "User does not exists."})
-        }
+      try {
+        const { clientLoginState, loginResponse } = await login(id, pw)
+        const ok = await login_finish(id, pw, clientLoginState, loginResponse)
+        self.postMessage(ok
+          ? { type: "ok", message: "Login successful." }
+          : { type: "error", message: "Please double check the login credentials." })
+      } catch (error) {
+        self.postMessage({ type: "error", message: "User does not exist." })
+      }
     } else if (action == "logout") {
-      await logout(id)
+      await logout()
+      self.postMessage({ type: "loggedOut" })
     } else {
         console.log("action is not defined.")
     }

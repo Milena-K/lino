@@ -7,6 +7,9 @@ from ollama import AsyncClient
 from typing import List
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
+from fastapi import APIRouter, HTTPException, Depends
+from api.db.db_types import User
+from api.routers.dependencies import get_current_user
 import api.db.main as db
 import uuid
 import gnupg
@@ -15,63 +18,62 @@ import base64
 import json
 
 BASE_URL = "http://localhost:11434"
-# BASE_URL = "https://jubilant-space-potato-9q5pv6x4755f996r-11434.app.github.dev/"
 
 router = APIRouter(
     prefix="/chat",
     tags=["chat"],
-    # dependencies=[Depends(get_token_header)],
+    dependencies=[Depends(get_current_user)],
     responses={404: {"description": "Not found"}},
 )
 
 gpg = gnupg.GPG()
 BASE = Path(__file__).resolve().parent
 key_path = (BASE / ".." / "llm" / "keys" / "private-backup.asc").resolve()
-# key_path = os.getenv("PGP_KEY_PATH", "./llm/keys/private-backup.asc")
 priv_key = gpg.import_keys(key_path.read_text().strip())
-print(priv_key.fingerprints)
-# pub_key = gpg.import_keys(
-#     Path("/home/milena/Documents/Uni/bachelors/lino/api/llm/keys/public.asc")
-#     .read_text()
-#     .strip()
-# )
-# print(pub_key.fingerprints)
-# print(gpg.list_keys(secret=True))
 
+class CreateChatRequest(BaseModel):
+    enc_messages: str  # base64
+
+class SaveChatRequest(BaseModel):
+    enc_messages: str
+    enc_title: str
+    chat_uuid: str | None
+
+class DeleteChatRequest(BaseModel):
+    chat_uuid: str
 
 class PromptRequest(BaseModel):
-    messages: List[Message]
-
-@router.post("/")
-# async def chat_stream(request: PromptRequest):
-async def chat_stream(request: PromptRequest):
-    """The user writes a prompt and receives a response back."""
-    # TODO The request should be first decrypted and then a response should be generated
-
-    async def generate():
-        response = await AsyncClient().chat(
-            model="llama3.2:1B", stream=True, messages=request.messages
-        )
-        async for chunk in response:
-            if chunk:
-                yield chunk.message.content.encode()
-
-    return StreamingResponse(generate(), media_type="text/plain")
+    messages: list[Message]
 
 
-@router.get("/{username}/{chat_id}")
-async def read_chat(username: str, chat_id: int, session_key: str):
-    # TODO check maybe also if session key matches the latest session key
-    user_id = await db.get_user_id(username)
-    if user_id is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    user_session_key = await db.get_login_record
-
-    chat = await db.get_chat_by_id(user_id, chat_id)
+@router.get("/{chat_id}")
+async def read_chat(chat_id: uuid.UUID, user: User = Depends(get_current_user)):
+    chat = await db.get_chat_by_id(user.user_id, str(chat_id))
     if chat is None:
         raise HTTPException(status_code=404, detail="Chat not found.")
-    return chat
+    title, messages = chat
+    return {
+        "title": base64.b64encode(title).decode() if title else None,
+        "messages": base64.b64encode(messages).decode(),
+    }
+
+
+@router.post("/save")
+async def save(req: SaveChatRequest, user: User = Depends(get_current_user)):
+    await db.update_chat(user.user_id, req.chat_uuid,
+                         base64.b64decode(req.enc_messages), base64.b64decode(req.enc_title))
+
+
+@router.post("/delete")
+async def delete(req: DeleteChatRequest, user: User = Depends(get_current_user)):
+    await db.delete_chat(user.user_id, req.chat_uuid)
+
+
+@router.post("/create")
+async def create(req: CreateChatRequest, user: User = Depends(get_current_user)):
+    chat_uuid = await db.create_chat(user.user_id, base64.b64decode(req.enc_messages))
+    if chat_uuid:
+        return {"chat_uuid": str(chat_uuid)}
 
 
 def encrypt_message(message: str) -> str:
@@ -102,56 +104,6 @@ def decrypt_message(ciphertext: str) -> str:
 
     return str(decrypted)
 
-
-class CreateChatRequest(BaseModel):
-    enc_messages: str #base64
-    username: str
-
-class SaveChatRequest(BaseModel):
-    username: str
-    enc_messages: str #base64
-    enc_title: str #base64
-    chat_uuid: str | None
-
-@router.post("/save")
-async def save(req: SaveChatRequest):
-    user_id = await db.get_user_id(req.username)
-    chat_bytes = base64.b64decode(req.enc_messages)
-    title_bytes = base64.b64decode(req.enc_title)
-    print(title_bytes)
-    await db.update_chat(user_id, req.chat_uuid, chat_bytes, title_bytes)
-
-class DeleteChatRequest(BaseModel):
-    username: str
-    chat_uuid: str
-
-@router.post("/delete")
-async def delete(req: DeleteChatRequest):
-    user_id = await db.get_user_id(req.username)
-    await db.delete_chat(user_id, req.chat_uuid)
-
-# @router.post("/chat/{user_id}")
-# async def save_chat(user_id: int, chat_id: int,  messages: MessageJSON):
-#     """Saves chat to db, this func should be called by the client after each response from /chat"""
-#     user_id = await db.get_user_id(username)
-#     if user_id is None:
-#         raise HTTPException(status_code=404, detail="User not found")
-#     if chat_id is None:
-#         await db.create_chat(user_id, "New chat", messages)
-
-#     chat = await db.get_chat_by_id(user_id, chat_id)
-#     if chat is None:
-#         raise HTTPException(status_code=404, detail="Chat not found.")
-#     await db.update_chat(user_id, chat_id, messages)
-
-@router.post("/create")
-async def create(req: CreateChatRequest):
-    user_id = await db.get_user_id(req.username)
-    print("chat")
-    chat_bytes = base64.b64decode(req.enc_messages)
-    chat_uuid = await db.create_chat(user_id, chat_bytes)
-    if chat_uuid:
-        return {"chat_uuid": chat_uuid}
 
 class EncryptedRequest(BaseModel):
     enc_messages: Base64Bytes

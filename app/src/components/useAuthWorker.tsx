@@ -35,11 +35,7 @@ export function useAuthWorker() {
     }
   }
 
-  const logout = (username: string) => {
-    if (workerRef.current) {
-      workerRef.current.postMessage({ action: "logout", id: username })
-    }
-  }
+  const logout = () => workerRef.current?.postMessage({ action: "logout" })
 
   return { register, login, logout, status }
 }

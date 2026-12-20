@@ -19,7 +19,6 @@ function StartChat(props: StartChatProps) {
     /* const { userMessage, setUserMessage } = useContext(UserMessageContext); */
   const [userMessage, setUserMessage] = useState("");
   const { createChat, chatUuid } = useChatWorker()
-  const username = "milena" // TODO change later
 
   useEffect(() => {
     resizeTextarea();
@@ -64,7 +63,7 @@ function StartChat(props: StartChatProps) {
         "content": userMessage,
       }
       props.setFirstMessage(userMessage)
-      createChat(username, user_message)
+      createChat(user_message)
   }
 
   const resizeTextarea = () => {

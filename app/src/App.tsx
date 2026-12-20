@@ -8,6 +8,7 @@ import KnowledgeBase from './components/KnowledgeBase';
 import { ChatContextProvider, ButtonContext, MessagesContext, TitleContext, UserMessageContext } from './Contexts.tsx';
 import { useContext, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
+import RequireAuth from './components/RequireAuth.tsx';
 /* import './components/Content.scss'; */
 
 function App() {
@@ -43,10 +44,8 @@ function App() {
 
           <div className='middle'>
               <Routes>
-                <Route path="/" element={<StartChat setFirstMessage={handleFirstMessage}
-                                                    setTitle={handleChatTitle}
-                                                    setIsFirstMessage={handleIsFirstMessage}/>}/>
-                <Route path="/chat/:chat_uuid" element={<Chat firstMessage={firstMessage} isFirstMessage={isFirstMessage}/>}/>
+                <Route path="/" element={<RequireAuth><StartChat setFirstMessage={handleFirstMessage} setTitle={handleChatTitle} setIsFirstMessage={handleIsFirstMessage}/></RequireAuth>}/>
+                <Route path="/chat/:chat_uuid" element={<RequireAuth><Chat firstMessage={firstMessage} isFirstMessage={isFirstMessage}/></RequireAuth>}/>
                 <Route path="/register" element={<RegisterForm />}/>
                 <Route path="/login" element={<LoginForm />}/>
               </Routes>

@@ -13,6 +13,12 @@ import opaquepy
 import api.db.main as db
 from opaquepy import create_setup
 
+import secrets
+from fastapi import Depends, APIRouter, HTTPException, Request, Response
+from api.routers.dependencies import (
+    get_current_user, SESSION_COOKIE, SESSION_TTL, COOKIE_SECURE, COOKIE_SAMESITE,
+)
+
 load_dotenv()
 
 
@@ -80,47 +86,63 @@ async def login(request: LoginRequest) -> str:
     if user is None:
         raise HTTPException(status_code=404, detail="User does not exist.")
     user_record = user.registration_record
-    has_login = await db.get_login_record(user.user_name)
-    if has_login:
-        raise HTTPException(status_code=404, detail="User already has login.")
 
     if not isinstance(server_setup, str):
         raise HTTPException(500, "Server setup string not found.")
+
     response, credential_secret = opaquepy.login(
         server_setup, user_record, request.login_request, request.username
     )
-    await db.create_credential_secret(
-        user.user_name, credential_secret, str(datetime.now())
-    )
+    await db.delete_credential_secret(user.user_name)
+    await db.create_credential_secret(user.user_name, credential_secret, str(datetime.now()))
     return response
 
 
 @router.post("/login_finish")
-async def login_finish(request: LoginFinishRequest):
-    user: User | None = await db.get_user(request.username)
+async def login_finish(request: LoginFinishRequest, response: Response):
+    user = await db.get_user(request.username)
     if user is None:
-        raise HTTPException(status_code=404, detail="There is no account with that username.")
+        raise HTTPException(401, "Invalid username or password.")
 
     user_state = await db.get_credential_secret(user.user_name)
     if user_state is None:
-        raise HTTPException(
-            status_code=404, detail="Login step 1 did not complete correctly."
-        )
+        raise HTTPException(400, "Login step 1 did not complete correctly.")
 
-    session_key = opaquepy.login_finish(request.request_finish, user_state)
-    await db.create_login_record(user.user_name, session_key, str(datetime.now()))
-    await db.delete_credential_secret(request.username)
-    return {
-        "session_key": session_key,
-        # "rsa_key": user.rsa_key,
-        # "salt": user.salt,
-        # "iv": user.iv,
-    }
+    try:
+        opaquepy.login_finish(request.request_finish, user_state)  # raises on wrong password
+    except Exception:
+        raise HTTPException(401, "Invalid username or password.")
+    finally:
+        await db.delete_credential_secret(user.user_name)
+
+    token = secrets.token_urlsafe(32)
+    await db.create_session(user.user_id, db.hash_token(token), SESSION_TTL)
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        max_age=int(SESSION_TTL.total_seconds()),
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE,
+        path="/",
+    )
+    return {"username": user.user_name}
 
 
 @router.post("/logout")
-async def sign_out(request: LogoutRequest):
-    await db.delete_login_record(request.username)
+async def sign_out(request: Request, response: Response):
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        await db.delete_session(db.hash_token(token))
+    response.delete_cookie(SESSION_COOKIE, path="/", secure=COOKIE_SECURE,
+                           httponly=True, samesite=COOKIE_SAMESITE)
+    return {"ok": True}
+
+
+@router.get("/me")
+async def me(user: User = Depends(get_current_user)):
+    return {"username": user.user_name}
+
 
 
 if __name__ == "__main__":

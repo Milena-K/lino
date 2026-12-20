@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react"
+import { useNavigate } from "react-router";
 
 interface Task {
   data: string;
@@ -15,6 +16,7 @@ export function useChatWorker() {
   const workerRef = useRef<Worker | null>(null)
   const bufferRef = useRef("")
   const timerRef = useRef(null)
+  const navigate = useNavigate()
 
 
   const flush = useCallback(() => {
@@ -46,6 +48,7 @@ export function useChatWorker() {
           timerRef.current = setTimeout(flush, FLUSH_INTERVAL_MS)
         return;
       }
+      if (type === "unauthorized") { navigate("/login"); return }
       flush()
       setIsStreaming(false)
       if (type === "error") {
@@ -68,15 +71,10 @@ export function useChatWorker() {
       if (timerRef.current != null)
         clearTimeout(timerRef.current)
     }
-  }, [flush])
-  // }, [])
+  }, [flush, navigate])
 
-  const createChat = (username, user_message) => {
-    workerRef.current?.postMessage({
-      action: "createChat",
-      messages: [user_message],
-      username: username
-    })
+  const createChat = (user_message) => {
+    workerRef.current?.postMessage({ action: "createChat", messages: [user_message] })
   }
 
   const deleteChat = (chat_uuid: string) => {

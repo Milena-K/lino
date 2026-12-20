@@ -26,19 +26,25 @@ export async function findChatByUuid(chatUuid) {
 }
 
 export async function createUser(username, aes_key) {
-    const user = {
-        username,
-        aes_key
-    }
+    const user = {username, aes_key}
     const db = await getDB();
+    await db.clear("user");
     await db.put("user", user)
     return user
 }
 
-export async function getUserAesKey() {
+async function getStoredUser() {
     const db = await getDB();
-    const user = await db.getAll("user")
-    return user[0].aes_key
+    const [user] = await db.getAll("user");
+    return user ?? null;
+}
+
+export async function getUsername() {
+    return (await getStoredUser())?.username ?? null;
+}
+
+export async function getUserAesKey() {
+    return (await getStoredUser())?.aes_key ?? null;
 }
 
 export async function createChatIDB(messages, chat_uuid, aes_key) {

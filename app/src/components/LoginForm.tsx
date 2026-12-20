@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./Form.scss";
 import { useAuthWorker } from "./useAuthWorker";
 import { PiFlowerBold } from "react-icons/pi";
-import { NavLink } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 
 function LoginForm() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const { login, logout, status } = useAuthWorker();
+    const navigate = useNavigate()   // from "react-router"
 
+    useEffect(() => { if (status?.type === "ok") navigate("/") }, [status])
 
     const handleLogin = (e) => {
         e.preventDefault()
@@ -18,7 +20,7 @@ function LoginForm() {
 
     const handleLogOut = (e) => {
         e.preventDefault()
-        logout(username)
+        logout()
     }
 
     return (

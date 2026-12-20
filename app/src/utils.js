@@ -1,8 +1,6 @@
 import { base64UrlToBytes, decryptWithAesKey, encryptWithAesKey, encryptWithLLMKey } from "./crypto-lib";
 import { getUserAesKey } from "./indexedDB-lib";
-
-
-const URL_BASE_STR = "http://localhost:8000/chat"
+import { apiFetch } from "./api.js"
 
 export function toB64( bytes ) {
     var binary = '';
@@ -12,40 +10,19 @@ export function toB64( bytes ) {
     }
     return btoa( binary );
 }
-
-export async function getAssistantResponse (data) {
-  console.log(data)
-  let body = JSON.stringify ({
-    enc_messages: toB64(data.enc_messages),
-    enc_aes: data.enc_aes
-  })
-  const response = await fetch(URL_BASE_STR + "/llm", {
+export async function getAssistantResponse(data) {
+  const response = await apiFetch("/chat/llm", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: body
+    json: { enc_messages: toB64(data.enc_messages), enc_aes: data.enc_aes },
   })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.body.getReader()
 }
 
-export async function createChatDB(username, messages) {
+export async function createChatDB(messages) {
   const priv_key = await getUserAesKey()
   const enc_messages = await encryptWithAesKey(priv_key, JSON.stringify(messages))
-  const result = await fetch(URL_BASE_STR + "/create", {
-      method: "POST",
-      headers: {
-      "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-          enc_messages: toB64(enc_messages),
-          username: username,
-      })
-  })
-  return result
+  return apiFetch("/chat/create", { method: "POST", json: { enc_messages: toB64(enc_messages) } })
 }
 
 export async function generateTitle(aes_key, messages) {
@@ -56,17 +33,7 @@ export async function generateTitle(aes_key, messages) {
     content: command + messages[0].content,
   }
   const blob = await encryptWithAesKey(aes_key, JSON.stringify(title_message))
-  let body = JSON.stringify ({
-    enc_title_message: toB64(blob),
-    enc_aes
-  })
-  const response = await fetch(URL_BASE_STR + "/llm/title", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: body
-  })
+  const response = await apiFetch("/chat/llm/title", { method: "POST", json: { enc_title_message: toB64(blob), enc_aes } })
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const { enc_title } = await response.json()      // a base64 string
   const title_blob = base64UrlToBytes(enc_title)
