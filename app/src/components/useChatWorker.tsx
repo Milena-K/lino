@@ -11,7 +11,8 @@ export function useChatWorker() {
   const [reply, setReply] = useState("")
   const [chatUuid, setChatUuid] = useState("")
   const [title, setTitle] = useState("")
-  const [isStreaming, setIsStreaming] = useState(false); 
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [titleChatUuid, setTitleChatUuid] = useState("")
 
   const workerRef = useRef<Worker | null>(null)
   const bufferRef = useRef("")
@@ -61,6 +62,7 @@ export function useChatWorker() {
         if (e.data.title) {
           const result = e.data.title.replaceAll('"', '')
           setTitle(result)
+          setTitleChatUuid(e.data.chat_uuid)
         }
         else console.log("title is not defined")
       }
@@ -109,5 +111,5 @@ export function useChatWorker() {
     })
   }
 
-  return { createChat, sendChat, saveChat, isStreaming, reply, setReply, chatUuid, title, deleteChat }
+  return { createChat, sendChat, saveChat, isStreaming, reply, setReply, chatUuid, title, titleChatUuid, deleteChat }
 }

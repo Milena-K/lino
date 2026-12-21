@@ -8,19 +8,13 @@ function LoginForm() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const { login, logout, status } = useAuthWorker();
-    const navigate = useNavigate()   // from "react-router"
+    const navigate = useNavigate()
 
     useEffect(() => { if (status?.type === "ok") navigate("/") }, [status])
 
     const handleLogin = (e) => {
         e.preventDefault()
         login(username, password)
-        // TODO get chats from DB
-    }
-
-    const handleLogOut = (e) => {
-        e.preventDefault()
-        logout()
     }
 
     return (
@@ -36,7 +30,6 @@ function LoginForm() {
                 <p className="form-label">Password</p>
                 <input className="input-field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 <button className="submit-btn" onClick={handleLogin}>Log in</button>
-                <button className="submit-btn" onClick={handleLogOut}>Log out</button>
                 <NavLink to="/register" className="form-label">Don't have an account?</NavLink>
                 { status ? <p className={status.type == "error" ? "form-error" : "form-ok"}>{status.message}</p> : null}
             </form>

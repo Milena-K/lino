@@ -1,30 +1,39 @@
 import { useContext, useState, useEffect } from "react";
 import "./SideMenuNew.scss"
 import { CgMenuBoxed } from "react-icons/cg";
-import { ButtonContext, MessagesContext, UserMessageContext, TitleContext } from "../Contexts.tsx";
-import { NavLink } from "react-router";
+import { MessagesContext, UserMessageContext, TitleContext } from "../Contexts.tsx";
+import { NavLink, useNavigate } from "react-router";
 import Account from "./Account.tsx";
-import { getDB } from "../indexedDB-lib";
 import ChatItem from "./ChatItem.tsx";
+import { fetchChatList } from "../utils";
 
-function SideMenuNew() {
+type ChatSummary = { chat_uuid: string, title: string }
+
+type SideMenuProps = {
+  activeChatUuid?: string
+  activeTitle?: string
+}
+
+function SideMenuNew({ activeChatUuid, activeTitle }: SideMenuProps) {
   const [showMenu, setShowMenu] = useState(true);
   const { setMessages } = useContext(MessagesContext)
   const { setTitle } = useContext(TitleContext)
   const { setUserMessage } = useContext(UserMessageContext)
-  const [chatList, setChatList] = useState()
+  const [chatList, setChatList] = useState<ChatSummary[]>([])
+  const [loading, setLoading] = useState(true)
+  const navigate = useNavigate()
 
   useEffect(() => {
-    const getChats = async () => {
-      const db = await getDB()
-      const chats = await db.getAll("chats")
-      const chatNameUuid = chats.map(c => [c.title, c.chat_uuid])
-      setChatList(chatNameUuid)
-    }
-    getChats()
-
-  }, []);
-
+    let cancelled = false
+    fetchChatList()
+      .then((chats) => { if (!cancelled) setChatList(chats) })
+      .catch((err) => {
+        if (err.name === "UnauthorizedError") navigate("/login", { replace: true })
+        else console.error("Could not load chats:", err)
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [navigate])
 
   const clearChat = () => {
     setMessages([])
@@ -51,12 +60,19 @@ function SideMenuNew() {
         </NavLink>
         <div className="chats">
           <p style={{ color: "grey", padding: "8px" }}>Chats</p>
-          {
-            chatList ?
-            chatList.map((c) =>
-              <ChatItem chat_uuid={c[1]} chat_title={c[0]} key={c[1]}/>
-            ) : null
-          }
+          {loading && <p style={{ color: "grey", padding: "8px" }}>Loading…</p>}
+          {!loading && chatList.length === 0 && <p style={{ color: "grey", padding: "8px" }}>No chats yet</p>}
+          {chatList.map((c) => (
+            <ChatItem
+              key={c.chat_uuid}
+              chat_uuid={c.chat_uuid}
+              chat_title={(c.chat_uuid === activeChatUuid && activeTitle) || c.title}
+              onDeleted={(id) => {
+                setChatList((l) => l.filter((x) => x.chat_uuid !== id))
+                if (id === activeChatUuid) navigate("/")
+              }}
+            />
+          ))}
         </div>
         <Account />
       </div>

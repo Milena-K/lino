@@ -45,7 +45,7 @@ function App() {
           <div className='middle'>
               <Routes>
                 <Route path="/" element={<RequireAuth><StartChat setFirstMessage={handleFirstMessage} setTitle={handleChatTitle} setIsFirstMessage={handleIsFirstMessage}/></RequireAuth>}/>
-                <Route path="/chat/:chat_uuid" element={<RequireAuth><Chat firstMessage={firstMessage} isFirstMessage={isFirstMessage}/></RequireAuth>}/>
+                <Route path="/chat/:chat_uuid" element={<RequireAuth><Chat firstMessage={firstMessage} isFirstMessage={isFirstMessage} setIsFirstMessage={handleIsFirstMessage}/></RequireAuth>}/>
                 <Route path="/register" element={<RegisterForm />}/>
                 <Route path="/login" element={<LoginForm />}/>
               </Routes>

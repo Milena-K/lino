@@ -155,6 +155,7 @@ async def create_chats_table():
         user_id INTEGER,
         title bytea,
         messages bytea,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         CONSTRAINT fk_chat_user
             FOREIGN KEY (user_id)
             REFERENCES users(user_id)
@@ -275,21 +276,19 @@ async def create_chat(user_id: int, chat: bytes):
     except ValidationError as e:
         logging.error(e.errors())
 
-async def get_chats(user_id: int) -> ChatJSON | None:
+
+async def list_chats(user_id: int) -> list[tuple]:
+    """Return (chat_id, enc_title) for every chat of the user, newest first."""
     aconn = await psycopg.AsyncConnection.connect(conninfo)
-    chat_query = """
-    SELECT title, messages FROM chats
+    query = """
+    SELECT chat_id, title FROM chats
     WHERE user_id = %s
+    ORDER BY created_at DESC
     """
     async with aconn:
         async with aconn.cursor() as curr:
-            chats = await curr.execute(chat_query, (user_id,))
-            result = await chats.fetchone()
-            if result:
-                return result[0]
-            else:
-                logging.error(f"There is no such chat for user ID {user_id}")
-                return None
+            return await (await curr.execute(query, (user_id,))).fetchall()
+
 
 async def get_chat_by_id(user_id: int, chat_id: int) -> tuple [bytes, bytes] | None:
     aconn = await psycopg.AsyncConnection.connect(conninfo)

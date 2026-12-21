@@ -25,6 +25,23 @@ class DeleteChatRequest(BaseModel):
     chat_uuid: str
 
 
+class ChatListItem(BaseModel):
+    chat_uuid: str
+    title: str | None  # base64 AES-GCM blob, None until the first save
+
+
+@router.get("/list")
+async def list_chats(user: User = Depends(get_current_user)) -> list[ChatListItem]:
+    rows = await db.list_chats(user.user_id)
+    return [
+        ChatListItem(
+            chat_uuid=str(chat_id),
+            title=base64.b64encode(title).decode() if title else None,
+        )
+        for chat_id, title in rows
+    ]
+
+
 @router.get("/{chat_id}")
 async def read_chat(chat_id: uuid.UUID, user: User = Depends(get_current_user)):
     chat = await db.get_chat_by_id(user.user_id, str(chat_id))

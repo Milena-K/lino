@@ -8,34 +8,44 @@ from 'react-router';
 import { useChatWorker } from './useChatWorker'
 import { PiFlowerBold } from "react-icons/pi";
 import { FaArrowUp } from "react-icons/fa6";
+import { loadChatFromServer } from "../utils.js"
 
 type ChatProps = {
   firstMessage: string,
-  isFirstMessage: boolean
+  isFirstMessage: boolean,
+  setIsFirstMessage: (value: boolean) => void,
 }
 
-
 function Chat(props: ChatProps) {
-  const { sendChat, saveChat, isStreaming, reply, setReply, title } = useChatWorker()
+  const { sendChat, saveChat, isStreaming, reply, setReply, title, titleChatUuid } = useChatWorker()
   let { chat_uuid } = useParams();
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatTitle, setChatTitle] = useState<string>("");
   const [userMessage, setUserMessage] = useState<string>("");
   const [isFirstMessage, setIsFirstMessage] = useState<boolean>(props.isFirstMessage);
+  const liveTitle = titleChatUuid === chat_uuid ? title : ""
   const navigate = useNavigate();
 
   const getChatMessages = async () => {
     const db = await getDB();
-    const chat = await db.get("chats", chat_uuid)
-    if(chat) {
+    let chat = await db.get("chats", chat_uuid)
+    if (!chat) {
+      try {
+        chat = await loadChatFromServer(chat_uuid)
+      } catch (err) {
+        if (err.name === "UnauthorizedError") return navigate("/login")
+        console.error(err)
+      }
+    }
+    if (chat) {
       setMessages(chat.messages)
       setChatTitle(chat.title)
-    }
-    else navigate("/")
+    } else navigate("/")
   }
 
   useEffect(() => {
-    if(!isFirstMessage) getChatMessages()
+    setChatTitle("")
+    if (!isFirstMessage) getChatMessages()
   }, [chat_uuid])
 
   useEffect(() => {
@@ -51,10 +61,10 @@ function Chat(props: ChatProps) {
       }]
       setMessages(new_messages)
       setReply("")
-      if(chatTitle) {
+      if (chatTitle) {
         saveChat(new_messages, chat_uuid, chatTitle)
       } else {
-        saveChat(new_messages, chat_uuid, title)
+        saveChat(new_messages, chat_uuid, liveTitle)
       }
     }
     
@@ -63,6 +73,7 @@ function Chat(props: ChatProps) {
   useEffect(() => {
     if (isFirstMessage) {
       setIsFirstMessage(false)
+      props.setIsFirstMessage(false)
       const user_message: Message = {
           "role": "user",
           "content": props.firstMessage,
@@ -128,10 +139,10 @@ function Chat(props: ChatProps) {
 
   return (
     <div className='side-chat'>
-    <SideMenuNew />
+      <SideMenuNew activeChatUuid={chat_uuid} activeTitle={liveTitle} />
       <div className='chat'>
         <div className='title'>
-          <p>{title ? title : chatTitle}</p>
+          <p>{liveTitle || chatTitle}</p>
         </div>
         <div className='messages'>
           <div className='messages-area'>

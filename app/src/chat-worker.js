@@ -38,7 +38,7 @@ async function processQueue() {
                         aes_key = await generateAesKey(true)
                         await createChatIDB(messages, chat_uuid, aes_key)
                         const title = await generateTitle(aes_key, messages)
-                        self.postMessage({type: "chatTitle", title: title})
+                        self.postMessage({ type: "chatTitle", title: title, chat_uuid })
                     }else {
                         aes_key = await getAesKey(chat_uuid)
                     }
