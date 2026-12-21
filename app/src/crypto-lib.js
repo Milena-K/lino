@@ -1,6 +1,7 @@
 import * as openpgp from 'openpgp';
 import { getAesKey } from './indexedDB-lib';
 
+
 var LLM_PUBLIC_KEY = `-----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mDMEato/vBYJKwYBBAHaRw8BAQdAFeBwi4/eqSTcolri4lXH5/F9BdhyTgO7cI/8
@@ -15,6 +16,7 @@ QGgA/2avQU35IQAQPFKEbhg90ZHZtR3uNfzVjjOxaIgXJ9sL
 =T5K+
 -----END PGP PUBLIC KEY BLOCK-----`
 
+
 export async function encryptWithLLMKey(aesKey) {
     var cleanKey = LLM_PUBLIC_KEY
     .split("\n")
@@ -22,9 +24,6 @@ export async function encryptWithLLMKey(aesKey) {
     .join("\n");
 
     const publicKey = await openpgp.readKey({ armoredKey: cleanKey });
-    // console.log("fingerprints")
-    // console.log(publicKey.getFingerprint())
-
     const rawKey = await crypto.subtle.exportKey('raw', aesKey)
     const keyBytes = new Uint8Array(rawKey)
     const message = await openpgp.createMessage({binary: keyBytes})
@@ -34,14 +33,11 @@ export async function encryptWithLLMKey(aesKey) {
         encryptionKeys: publicKey,
         format: 'armored'
     })
-    // console.log(secret)
     return secret
 }
 
-/* use this function to generate the master key */
+
 export async function generatePgpKey(name, email, passphrase = '') {
-    console.log(name)
-    console.log(email)
     const cv25519_algorithm = {
         type: 'ecc',
         curve: 'curve25519',
@@ -55,7 +51,7 @@ export async function generatePgpKey(name, email, passphrase = '') {
     return { privateKey, publicKey, revocationCertificate }
 }
 
-/* this function generates AES keys for encrypting chat data */
+
 export async function generateAesKey(extractable=false) {
     console.log("extractable:", extractable)
     let length = 256
@@ -67,20 +63,20 @@ export async function generateAesKey(extractable=false) {
     return key
 }
 
+
 export async function exportAesKey(key) {
     const raw = await crypto.subtle.exportKey('raw', key)
     return btoa(String.fromCharCode(...new Uint8Array(raw)))
 };
 
+
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-// step 1: convert export key base64 string to bytes
+
 export function base64UrlToBytes(b64url) {
-  // base64url -> standard base64 alphabet
   let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
   while (b64.length % 4 !== 0) b64 += '=';
 
-  // strip padding for decoding loop
   const clean = b64.replace(/=+$/, '');
   const byteLength = Math.floor((clean.length * 6) / 8);
   const bytes = new Uint8Array(byteLength);
@@ -102,13 +98,11 @@ export function base64UrlToBytes(b64url) {
       bytes[byteIndex++] = (bitBuffer >> bitsInBuffer) & 0xff;
     }
   }
-
   return bytes;
 }
 
-// step 2: derive AES key from export key bytes
+
 export async function deriveAesKeyFromExportKey(exportKeyBytes, info = "aes-key") {
-  // Import the raw export key as HKDF input key material
   const ikm = await crypto.subtle.importKey(
     "raw",
     exportKeyBytes,
@@ -116,8 +110,6 @@ export async function deriveAesKeyFromExportKey(exportKeyBytes, info = "aes-key"
     false,
     ["deriveKey"]
   );
-
-  // Derive a proper AES-GCM key from it
   const aesKey = await crypto.subtle.deriveKey(
     {
       name: "HKDF",
@@ -134,9 +126,8 @@ export async function deriveAesKeyFromExportKey(exportKeyBytes, info = "aes-key"
   return aesKey;
 }
 
-/* function for wrapping the PGP private key, or any other plaintext */
+
 export async function encryptWithAesKey(key, plaintext) {
-    // converts string to Uint8Array, so that it can be used by the encrypt() method
     const bytes = new TextEncoder().encode(plaintext)
     const iv = crypto.getRandomValues(new Uint8Array(12))
     const ct = await crypto.subtle.encrypt(
@@ -149,6 +140,7 @@ export async function encryptWithAesKey(key, plaintext) {
     out.set(new Uint8Array(ct), iv.length)
     return out;
 }
+
 
 export async function decryptWithAesKey(key, blob) {
     const iv = blob.slice(0,12)
@@ -166,24 +158,11 @@ export async function decryptWithAesKey(key, blob) {
 export async function encryptChatToLLM(messages, chat_uuid=null, chat_key=null) {
     if (!chat_key)
         chat_key = await getAesKey(chat_uuid)
-    // encrypts messages with AES chat key
     const enc_messages = await encryptWithAesKey(chat_key, JSON.stringify(messages)) 
     console.log("enc_messages")
     console.log(enc_messages)
-    // encrypts AES key with LLM pub key
     const enc_aes = await encryptWithLLMKey(chat_key)
     console.log("enc_aes")
     console.log(enc_aes)
     return {enc_messages, enc_aes}
 }
-
-
-// async function getAssistantResponse(encrypted_messages) {
-//     return null
-// }
-
-// async function saveChatDB(messages) {
-//     console.log("TODO saving chats.")
-//     // TODO encrypt chat
-//     // TODO send (chat, key) to fastapi endpoint chats/save
-// };

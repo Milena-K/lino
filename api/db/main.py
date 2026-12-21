@@ -122,30 +122,6 @@ async def create_credential_secrets_table():
             await curr.execute(cred_sec_query)
             logging.info("CREDENTIAL_SECRETS table created.")
 
-
-# async def create_login_records_table():
-#     """creates login records table.
-#     stores the session key
-#     """
-#     aconn = await psycopg.AsyncConnection.connect(conninfo)
-#     create_login_table = """
-#     create table if not exists login_records (
-#         login_id SERIAL PRIMARY KEY,
-#         user_name VARCHAR(100) NOT NULL,
-#         login_record TEXT NOT NULL,
-#         login_time TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-#         CONSTRAINT fk_user_login
-#             FOREIGN KEY (user_name)
-#             REFERENCES users(user_name)
-#             ON DELETE CASCADE
-#     )
-#     """
-#     async with aconn:
-#         async with aconn.cursor() as curr:
-#             await curr.execute(create_login_table)
-#             logging.info("LOGIN_RECORDS table created.")
-
-
 async def create_chats_table():
     """create CHATS table"""
     aconn = await psycopg.AsyncConnection.connect(conninfo)
@@ -169,8 +145,6 @@ async def create_chats_table():
 
 
 # USERS CRUD operations
-
-
 async def create_user(
     user_name: str, registration_record: str 
 ):
@@ -252,8 +226,6 @@ async def delete_user(username: str):
 
 
 ### CHATS CRUD
-
-
 async def create_chat(user_id: int, chat: bytes):
     """Create chat record"""
     try:
@@ -345,52 +317,6 @@ async def delete_chat(user_id: int, chat_id: int):
             logging.info(f"Chat with id {chat_id} has been deleted.")
 
 
-###
-### CRUD LOGIN RECORDS
-###
-# async def create_login_record(user_name: str, login_record: str, login_time: str):
-#     aconn = await psycopg.AsyncConnection.connect(conninfo)
-#     insert_query = """
-#     INSERT INTO login_records (user_name, login_record, login_time)
-#     VALUES (%s, %s, %s)
-#     RETURNING user_name, login_record, login_time;
-#     """
-#     async with aconn:
-#         async with aconn.cursor() as curr:
-#             records = await curr.execute(
-#                 insert_query, (user_name, login_record, login_time)
-#             )
-#             await records.fetchone()
-#             logging.info("Login record inserted.")
-
-
-# async def get_login_record(user_name: str) -> str | None:
-#     aconn = await psycopg.AsyncConnection.connect(conninfo)
-#     select_query = """
-#     select login_record
-#     from login_records
-#     where user_name = %s
-#     """
-#     async with aconn:
-#         async with aconn.cursor() as curr:
-#             records = await curr.execute(select_query, (user_name,))
-#             result = await records.fetchone()
-#             if result:
-#                 return result[0]
-#             return None
-
-
-# async def delete_login_record(user_name: str):
-#     aconn = await psycopg.AsyncConnection.connect(conninfo)
-#     delete_query = """
-#     DELETE FROM login_records
-#     WHERE user_name = %s
-#     """
-#     print("here")
-#     async with aconn:
-#         async with aconn.cursor() as curr:
-#             await curr.execute(delete_query, (user_name,))
-
 
 ###
 ### CR CREDENTIAL SECRETS
@@ -413,7 +339,6 @@ async def create_credential_secret(user_name: str, cred_sec: str, login_time: st
 
 
 async def get_credential_secret(user_name: str) -> str | None:
-
     aconn = await psycopg.AsyncConnection.connect(conninfo)
     select_query = """
     select credential_secret
@@ -445,6 +370,5 @@ if __name__ == "__main__":
     asyncio.run(delete_all_tables())
     asyncio.run(create_users_table())
     asyncio.run(create_sessions_table())
-    # asyncio.run(create_login_records_table())
     asyncio.run(create_chats_table())
     asyncio.run(create_credential_secrets_table())

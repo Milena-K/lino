@@ -67,7 +67,6 @@ export async function saveChatIDB(chat) {
 }
 
 export async function getAesKey(chat_uuid) {
-    // check db if chat is stored and AES key present
     let result = await findChatByUuid(chat_uuid)
     if (!result) { // chat doesn't exists
         console.error("chat not found.")

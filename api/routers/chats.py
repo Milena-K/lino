@@ -70,32 +70,3 @@ async def create(req: CreateChatRequest, user: User = Depends(get_current_user))
     chat_uuid = await db.create_chat(user.user_id, base64.b64decode(req.enc_messages))
     if chat_uuid:
         return {"chat_uuid": str(chat_uuid)}
-
-
-# def encrypt_message(message: str) -> str:
-#     """Encrypt a string, return armored ciphertext."""
-#     encrypted = gpg.encrypt(
-#         message,
-#         priv_key.fingerprints[0],
-#         armor=True,  # ASCII-armored output (text-safe)
-#         always_trust=True,  # skip trust-model prompt for your own key
-#     )
-#     if not encrypted.ok:
-#         raise RuntimeError(
-#             f"Encryption failed: {encrypted.status} / {encrypted.stderr}"
-#         )
-#     return str(encrypted)
-
-
-# def decrypt_message(ciphertext: str) -> str:
-#     """Decrypt an armored string, return plaintext."""
-#     decrypted = gpg.decrypt(
-#         ciphertext,
-#     )
-#     if not decrypted.ok:
-#         print("ok:", decrypted.ok)
-#         print("status:", decrypted.status)
-#         print("stderr:\n", decrypted.stderr)
-#         raise RuntimeError(f"Decryption failed: {decrypted.status} / {decrypted}")
-
-#     return str(decrypted)

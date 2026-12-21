@@ -4,10 +4,7 @@ export var RSA_algorithm = {
   publicExponent: new Uint8Array([1, 0, 1]),
   hash: "SHA-256",
 }
-/*
-Get some key material to use as input to the deriveKey method.
-The key material is the export key, instead of the user password.
-*/
+
 export function getKeyMaterial(material) {
   const enc = new TextEncoder()
   return crypto.subtle.importKey(
@@ -19,7 +16,6 @@ export function getKeyMaterial(material) {
 }
 
 
-/*for deriving AES keys (from session key, export key) */
 export function getKey(keyMaterial, salt) {
   return crypto.subtle.deriveKey(
     {
@@ -38,9 +34,8 @@ export function getKey(keyMaterial, salt) {
   )
 }
 
-/*wrap another symmetric key with an AES key*/
+
 export async function wrapCryptoKey(key, keyToWrap) {
-  // get the key encryption key
   const keyMaterial = await getKeyMaterial(key)
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const wrappingKey = await getKey(keyMaterial, salt)
@@ -55,11 +50,13 @@ export async function wrapCryptoKey(key, keyToWrap) {
   }
 }
 
+
 export const bytesToHex = (bytes) => {
   return Array.from(bytes, (byte) => {
     return ('0' + (byte & 0xff).toString(16)).slice(-2);
   }).join('');
 };
+
 
 export const hexToBytes = (hex) => {
   var bytes = [];
@@ -69,12 +66,14 @@ export const hexToBytes = (hex) => {
   return bytes;
 };
 
+
 export function bytesToArrayBuffer(bytes) {
   const bytesAsArrayBuffer = new ArrayBuffer(bytes.length)
   const bytesUint8 = new Uint8Array(bytesAsArrayBuffer)
   bytesUint8.set(bytes)
   return bytesAsArrayBuffer
 }
+
 
 export async function getUnwrappingKey(key, saltBytes) {
   const keyMaterial = await getKeyMaterial(key)
@@ -95,6 +94,7 @@ export async function getUnwrappingKey(key, saltBytes) {
     ["wrapKey", "unwrapKey"]
   )
 }
+
 
 export async function unwrapPrivateKey(secret, wrappedKey, salt, ivBytes) {
   const unwrappingKey = await getUnwrappingKey(secret, salt);
@@ -117,7 +117,7 @@ export async function unwrapPrivateKey(secret, wrappedKey, salt, ivBytes) {
   )
 }
 
-/* this function should be used to derive AES key from OPAQUE export key */
+
 export async function deriveAesKey(bytes, info) {
     const baseKey = await crypto.subtle.import(
         "raw",
@@ -139,7 +139,7 @@ export async function deriveAesKey(bytes, info) {
     )
 }
 
-/* function for wrapping the PGP private key */
+
 export async function encryptAes(key, plaintext) {
     const iv = crypto.getRandomValues(new Uint8Array(12))
     const ct = await crypto.subtle.encrypt(
@@ -152,6 +152,7 @@ export async function encryptAes(key, plaintext) {
     out.set(new Uint8Array(ct), iv.length)
     return out;
 }
+
 
 export async function decryptAes(key, blob) {
     const iv = blob.slice(0,12)

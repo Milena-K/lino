@@ -9,13 +9,6 @@ router = APIRouter(
     responses={404: {"description": "Not found"}}
 )
 
-# @router.get("/{username}")
-# async def read_user(username: str, user: User = Depends(get_current_user)):
-#     if username != user.user_name:
-#         raise HTTPException(status_code=403, detail="Forbidden")
-#     return {"user_id": user.user_id, "username": user.user_name}
-
-
 @router.post("/delete/{username}")
 async def delete_user(username: str, response: Response, user: User = Depends(get_current_user)):
     if username != user.user_name:

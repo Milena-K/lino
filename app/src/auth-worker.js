@@ -39,8 +39,6 @@ async function register_finish(username,
   }
 }
 
-// REGISTER FUNCTIONS ABOVE
-
 async function login(username, password) {
   const { clientLoginState, startLoginRequest } = opaque.client.startLogin({
     password
@@ -84,10 +82,8 @@ async function logout() {
 }
 
 async function storeAes(username, exportKey) {  
-    // convert exportKey to AES key
     const rawBytes = base64UrlToBytes(exportKey)
     const aesKey = await deriveAesKeyFromExportKey(rawBytes)
-    // store AES key in IndexedDB
     await createUser(username, aesKey)
 }
 

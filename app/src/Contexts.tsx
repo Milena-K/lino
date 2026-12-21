@@ -19,14 +19,17 @@ type ButtonContextType = {
 }
 
 export const ButtonContext = createContext<ButtonContextType>({ showKB: true, setShowKB: () => {} });
+
 export const MessagesContext = createContext<MessagesContextType>({
     messages: [],
     setMessages: () => {}
 });
+
 export const TitleContext = createContext<TitleContextType>({
     title: "",
     setTitle: () => {}
 });
+
 export const UserMessageContext = createContext<UserMessageContextType>({
     userMessage: "",
     setUserMessage: () => {}
@@ -41,7 +44,6 @@ type ChatContextProps = {
     setTitle: Dispatch<SetStateAction<string>>,
     setUserMessage: Dispatch<SetStateAction<string>>,
 }
-
 
 export function ChatContextProvider (props: ChatContextProps) {
     return (
