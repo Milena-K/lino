@@ -129,3 +129,63 @@ div[contenteditable] {
 .side-chat {
   height: 100vh;
 }
+
+.markdown {
+  min-width: 0;
+  line-height: 1.6;
+
+  p {
+    margin: 0 0 0.75em;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5em;
+  }
+
+  a {
+    color: $accent;
+  }
+
+  code {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.9em;
+    background: $sidebar;
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: $light-background;
+    border: 1px solid $sidebar;
+    border-radius: 6px;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+
+    code {
+      background: none;
+      padding: 0;
+    }
+  }
+
+  table {
+    border-collapse: collapse;
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 4px 8px;
+    }
+  }
+
+  blockquote {
+    margin: 0;
+    padding-left: 1em;
+    border-left: 3px solid $sidebar;
+    color: $grey;
+  }
+}

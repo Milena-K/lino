@@ -9,6 +9,7 @@ import { useChatWorker } from './useChatWorker'
 import { PiFlowerBold } from "react-icons/pi";
 import { FaArrowUp } from "react-icons/fa6";
 import { loadChatFromServer } from "../utils.js"
+import MarkdownMessage from './MarkdownMessage.js';
 
 type ChatProps = {
   firstMessage: string,
@@ -149,10 +150,10 @@ function Chat(props: ChatProps) {
             {
               messages ?
               messages.map((message: Message, index) => {
-                if(message.role == "assistant") {
+                if (message.role == "assistant") {
                   return <div key={index} className="assistant-message">
                     <PiFlowerBold className='assistant-icon'/>
-                      <p className='message'>{message.content}</p>
+                    <MarkdownMessage content={message.content} />
                   </div>
                 } else if(message.role == "user") {
                   return <div key={index} className={"user-message"}>
@@ -161,17 +162,12 @@ function Chat(props: ChatProps) {
                 }
               }): null
             }
-            {
-              reply ?
-              (<div className='assistant-message'>
+            {reply ? (
+              <div className='assistant-message'>
                 <PiFlowerBold className='assistant-icon' />
-                <p className="message">
-                {reply}
-                </p>
+                <MarkdownMessage content={reply} />
               </div>
-              ) : null
-            }
-
+            ) : null}
           </div>
           <div className='textarea-container'>
             <textarea contentEditable="true" className='auto-resize-textarea'
