@@ -69,3 +69,5 @@ logs
 # Temporary folders
 tmp/
 temp/
+
+api/llm/keys/private-backup.asc
