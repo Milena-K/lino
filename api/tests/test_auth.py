@@ -44,7 +44,7 @@ async def test_register_user():
                 "registration_record": registration_record
             }
         )
-        assert second_response.status_code == 200
+        assert second_response.status_code == 201
         session_key = second_response.json()
         print("=====session_key======")
         print(session_key)
@@ -85,7 +85,7 @@ async def test_login_user():
             },
             json={
                 "username": username,
-                "login_request": finish_login_request
+                "request_finish": finish_login_request
             }
         )
         assert second_response.status_code == 200

@@ -1,5 +1,7 @@
-#!/usr/bin/env python3
-from pydantic import BaseModel
+from typing import Annotated
+
+from psycopg.errors import UniqueViolation
+from pydantic import BaseModel, Field
 from fastapi import Depends, APIRouter, HTTPException
 from pyrate_limiter import Duration, Limiter, Rate
 from fastapi_limiter.depends import RateLimiter
@@ -34,27 +36,35 @@ router = APIRouter(
 )
 
 
+Username = Annotated[str, Field(max_length=100)]
+
+
 class RegistrationRequest(BaseModel):
-    username: str
+    username: Username
     regReq: str
 
 
 class RegistrationFinishRequest(BaseModel):
-    username: str
+    username: Username
     registration_record: str
 
 
 class LoginRequest(BaseModel):
-    username: str
+    username: Username
     login_request: str
 
 
 class LoginFinishRequest(BaseModel):
-    username: str
+    username: Username
     request_finish: str
 
-class LogoutRequest(BaseModel):
+
+class UserResponse(BaseModel):
     username: str
+
+
+class LogoutResponse(BaseModel):
+    ok: bool
 
 
 @router.post("/register")
@@ -62,20 +72,29 @@ async def register(request: RegistrationRequest) -> str:
     if not isinstance(server_setup, str):
         raise HTTPException(500, "Server setup string not found.")
 
-    reg_response = opaquepy.register(
-        server_setup,
-        request.regReq,
-        request.username,
-    )
+    try:
+        reg_response = opaquepy.register(
+            server_setup,
+            request.regReq,
+            request.username,
+        )
+    except ValueError:
+        raise HTTPException(400, "Invalid registration request.")
     return reg_response
 
 
-@router.post("/register_finish")
-async def register_finish(request: RegistrationFinishRequest):
+@router.post("/register_finish", status_code=201)
+async def register_finish(request: RegistrationFinishRequest) -> None:
     user = await db.get_user(request.username)
     if user is None:
-        record = opaquepy.register_finish(request.registration_record)
-        await db.create_user(request.username, record)
+        try:
+            record = opaquepy.register_finish(request.registration_record)
+        except ValueError:
+            raise HTTPException(400, "Invalid registration record.")
+        try:
+            await db.create_user(request.username, record)
+        except UniqueViolation:  # someone registered the name after the check above
+            raise HTTPException(409, "That username is already in use.")
     else:
         raise HTTPException(409, "That username is already in use.")
 
@@ -84,22 +103,25 @@ async def register_finish(request: RegistrationFinishRequest):
 async def login(request: LoginRequest) -> str:
     user: User | None = await db.get_user(request.username)
     if user is None:
-        raise HTTPException(status_code=404, detail="User does not exist.")
+        raise HTTPException(401, "Invalid username or password.")
     user_record = user.registration_record
 
     if not isinstance(server_setup, str):
         raise HTTPException(500, "Server setup string not found.")
 
-    response, credential_secret = opaquepy.login(
-        server_setup, user_record, request.login_request, request.username
-    )
+    try:
+        response, credential_secret = opaquepy.login(
+            server_setup, user_record, request.login_request, request.username
+        )
+    except ValueError:
+        raise HTTPException(400, "Invalid login request.")
     await db.delete_credential_secret(user.user_name)
     await db.create_credential_secret(user.user_name, credential_secret, str(datetime.now()))
     return response
 
 
 @router.post("/login_finish")
-async def login_finish(request: LoginFinishRequest, response: Response):
+async def login_finish(request: LoginFinishRequest, response: Response) -> UserResponse:
     user = await db.get_user(request.username)
     if user is None:
         raise HTTPException(401, "Invalid username or password.")
@@ -126,22 +148,22 @@ async def login_finish(request: LoginFinishRequest, response: Response):
         samesite=COOKIE_SAMESITE,
         path="/",
     )
-    return {"username": user.user_name}
+    return UserResponse(username=user.user_name)
 
 
 @router.post("/logout")
-async def sign_out(request: Request, response: Response):
+async def sign_out(request: Request, response: Response) -> LogoutResponse:
     token = request.cookies.get(SESSION_COOKIE)
     if token:
         await db.delete_session(db.hash_token(token))
     response.delete_cookie(SESSION_COOKIE, path="/", secure=COOKIE_SECURE,
                            httponly=True, samesite=COOKIE_SAMESITE)
-    return {"ok": True}
+    return LogoutResponse(ok=True)
 
 
 @router.get("/me")
-async def me(user: User = Depends(get_current_user)):
-    return {"username": user.user_name}
+async def me(user: User = Depends(get_current_user)) -> UserResponse:
+    return UserResponse(username=user.user_name)
 
 
 

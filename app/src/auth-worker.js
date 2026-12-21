@@ -31,10 +31,9 @@ async function register_finish(username,
       registration_record: registrationRecord,
   }
   const result = await apiFetch("/auth/register_finish", { method: "POST", json: obj })
-  if (result.status == 200) {
+  if (result.ok) {
     postMessage({type: "ok", message: "Registration successful."})
-  }
-  if (result.status != 200) {
+  } else {
     postMessage({type: "error", message: "Username is not available"})
   }
 }

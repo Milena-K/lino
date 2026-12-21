@@ -4,6 +4,7 @@ import os
 import asyncio
 import logging
 import hashlib
+import uuid
 from dotenv import load_dotenv
 from pydantic import ValidationError
 from .db_types import ChatJSON, User
@@ -226,7 +227,7 @@ async def delete_user(username: str):
 
 
 ### CHATS CRUD
-async def create_chat(user_id: int, chat: bytes):
+async def create_chat(user_id: int, chat: bytes) -> uuid.UUID | None:
     """Create chat record"""
     try:
         aconn = await psycopg.AsyncConnection.connect(conninfo)
@@ -262,7 +263,9 @@ async def list_chats(user_id: int) -> list[tuple]:
             return await (await curr.execute(query, (user_id,))).fetchall()
 
 
-async def get_chat_by_id(user_id: int, chat_id: int) -> tuple [bytes, bytes] | None:
+async def get_chat_by_id(
+    user_id: int, chat_id: uuid.UUID
+) -> tuple[bytes | None, bytes] | None:
     aconn = await psycopg.AsyncConnection.connect(conninfo)
     # TODO: checking only chat_id is sufficient, however I want to add a security check
     # Q: Did this user create the chat?
@@ -281,7 +284,10 @@ async def get_chat_by_id(user_id: int, chat_id: int) -> tuple [bytes, bytes] | N
                 return None
 
 
-async def update_chat(user_id: int, chat_id: int, messages: str, title: str):
+async def update_chat(
+    user_id: int, chat_id: uuid.UUID, messages: bytes, title: bytes
+) -> bool:
+    """Update the chat. Return False if the user has no such chat."""
     try:
         aconn = await psycopg.AsyncConnection.connect(conninfo)
         update_query = """
@@ -301,11 +307,14 @@ async def update_chat(user_id: int, chat_id: int, messages: str, title: str):
                     logging.error(
                         f"This chat ID {chat_id} does not belong to user ID {user_id}"
                     )
+                    return False
+                return True
     except ValidationError as e:
         logging.error(e.errors())
+        return False
 
 
-async def delete_chat(user_id: int, chat_id: int):
+async def delete_chat(user_id: int, chat_id: uuid.UUID):
     aconn = await psycopg.AsyncConnection.connect(conninfo)
     delete_query = """
     DELETE FROM chats

@@ -65,10 +65,11 @@ async function processQueue() {
                     const priv_key = await getUserAesKey()
                     const enc_messages = await encryptWithAesKey(priv_key, JSON.stringify(messages))
                     const enc_title = await encryptWithAesKey(priv_key, JSON.stringify(title))
-                    await apiFetch("/chat/save", {
+                    const res = await apiFetch("/chat/save", {
                             method: "POST",
                             json: { enc_messages: toB64(enc_messages), enc_title: toB64(enc_title), chat_uuid },
                         })
+                    if (!res.ok) throw new Error(`Chat could not be saved (HTTP ${res.status})`)
                 } else if (action == "deleteChat") {
                     await apiFetch("/chat/delete", { method: "POST", json: { chat_uuid } })
                     await deleteChatIDB(chat_uuid)

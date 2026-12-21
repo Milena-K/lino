@@ -23,4 +23,4 @@ async def test_delete_user():
         response = await ac.post(
             f"/delete/{username}"
         )
-        assert response.status_code == 200
+        assert response.status_code == 204

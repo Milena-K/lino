@@ -90,6 +90,7 @@ export function useChatWorker() {
   const sendChat = (messages, chat_uuid, isFirstMessage=false) => {
     console.log("sending chat.")
     if (isStreaming || !messages) return
+    setReply("") // clear a previous error, so it isn't added to the next answer
     workerRef.current?.postMessage({
       type: 'start',
       action: "getAssistantMessage",
